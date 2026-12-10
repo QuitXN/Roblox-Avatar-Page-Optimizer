@@ -1,0 +1,255 @@
+#acsh-panel {
+  position: fixed;
+  top: 84px;
+  right: 16px;
+  z-index: 2147483000;
+  width: 292px;
+  box-sizing: border-box;
+  border-radius: 12px;
+  background: #171922;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+  color: #eef0ff;
+  font-family: "Builder Sans", "Gotham", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow: hidden;
+}
+
+#acsh-panel .acsh-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 8px 0 12px;
+  background: linear-gradient(180deg, #222533 0%, #1b1d27 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+#acsh-panel.acsh-dragging .acsh-head,
+#acsh-panel.acsh-dragging {
+  cursor: grabbing;
+}
+
+#acsh-panel .acsh-logo {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, #6b7cff 0%, #9b5cff 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  flex: none;
+  position: relative;
+}
+
+#acsh-panel .acsh-logo::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+#acsh-panel .acsh-titlebox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+#acsh-panel .acsh-title {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#acsh-panel .acsh-lang {
+  flex: none;
+  padding: 0 2px;
+  border: none;
+  background: transparent;
+  color: #69708a;
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+#acsh-panel .acsh-lang:hover {
+  color: #c7ccdf;
+}
+
+#acsh-panel .acsh-lang .acsh-lang-active {
+  color: #8fa4ff;
+  font-weight: 700;
+}
+
+#acsh-panel .acsh-lang .acsh-lang-sep {
+  color: #4d5368;
+  margin: 0 1px;
+}
+
+#acsh-panel .acsh-badge {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(74, 222, 128, 0.12);
+  color: #4ade80;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+#acsh-panel .acsh-user {
+  max-width: 58px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: #8b90a8;
+}
+
+#acsh-panel .acsh-min {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #aab0c6;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+#acsh-panel .acsh-min:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+#acsh-panel .acsh-body {
+  padding: 10px 12px 12px;
+}
+
+#acsh-panel .acsh-body.acsh-hidden {
+  display: none;
+}
+
+#acsh-panel #acsh-ids {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  height: 72px;
+  padding: 8px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  outline: none;
+  background: #101118;
+  color: #eef0ff;
+  font-family: Consolas, "SF Mono", monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  resize: vertical;
+  user-select: text;
+}
+
+#acsh-panel #acsh-ids:focus {
+  border-color: #6b7cff;
+  box-shadow: 0 0 0 2px rgba(107, 124, 255, 0.16);
+}
+
+#acsh-panel #acsh-ids::placeholder {
+  color: #5c6178;
+}
+
+#acsh-panel .acsh-btn {
+  display: block;
+  width: 100%;
+  height: 34px;
+  margin-top: 9px;
+  border: none;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #5568ff 0%, #8a5cff 100%);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.15s ease;
+}
+
+#acsh-panel .acsh-btn:hover {
+  filter: brightness(1.1);
+}
+
+#acsh-panel .acsh-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+  filter: none;
+}
+
+#acsh-panel .acsh-status {
+  min-height: 15px;
+  margin: 8px 1px 0;
+  color: #8b90a8;
+  font-size: 11px;
+  line-height: 1.45;
+  word-break: break-word;
+  user-select: text;
+}
+
+#acsh-panel .acsh-status.acsh-ok {
+  color: #4ade80;
+}
+
+#acsh-panel .acsh-status.acsh-warn {
+  color: #fbbf24;
+}
+
+#acsh-panel .acsh-status.acsh-error {
+  color: #f87171;
+}
+
+#acsh-panel .acsh-status.acsh-info {
+  color: #8fa4ff;
+}
+
+[data-acsh-card] {
+  overflow: hidden;
+}
+
+.acsh-check {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #00b06b;
+  color: #fff;
+  font-size: 12px;
+  line-height: 1;
+  pointer-events: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+[data-acsh-card].acsh-unworn [class*="check" i],
+[data-acsh-card].acsh-unworn [aria-label*="Wearing" i],
+[data-acsh-card].acsh-unworn [aria-label*="已穿戴" i],
+[data-acsh-card].acsh-worn [class*="check" i]:not(.acsh-check),
+[data-acsh-card].acsh-worn [aria-label*="Wearing" i],
+[data-acsh-card].acsh-worn [aria-label*="已穿戴" i]:not(.acsh-check) {
+  display: none !important;
+}
