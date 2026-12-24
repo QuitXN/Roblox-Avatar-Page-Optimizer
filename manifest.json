@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extensionName__",
-  "version": "1.0",
+  "version": "2.0",
   "description": "__MSG_extensionDescription__",
   "default_locale": "zh_CN",
   "host_permissions": [
@@ -10,21 +10,19 @@
     "https://auth.roblox.com/*",
     "https://users.roblox.com/*",
     "https://economy.roblox.com/*",
-    "https://catalog.roblox.com/*"
+    "https://catalog.roblox.com/*",
+    "https://thumbnails.roblox.com/*",
+    "https://inventory.roblox.com/*",
+    "https://assetdelivery.roblox.com/*",
+    "https://*.rbxcdn.com/*"
   ],
   "background": {
     "service_worker": "background.js"
   },
   "content_scripts": [
     {
-      "matches": ["https://www.roblox.com/my/avatar*"],
-      "js": ["page.js"],
-      "run_at": "document_start",
-      "world": "MAIN"
-    },
-    {
-      "matches": ["https://www.roblox.com/my/avatar*"],
-      "js": ["content.js"],
+      "matches": ["https://www.roblox.com/*"],
+      "js": ["lib/avatar-three.js", "lib/avatar-render.js", "lib/avatar-bridge.js", "content.js"],
       "css": ["content.css"],
       "run_at": "document_start"
     }
@@ -35,3 +33,18 @@
     "128": "icons/icon128.png"
   }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
