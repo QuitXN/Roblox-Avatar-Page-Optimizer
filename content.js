@@ -14,6 +14,45 @@
   const lang = AUTO_LANG;
   const API_LOCALE = lang === 'zh' ? 'zh-CN' : 'en-US';
 
+  let savedViewportContent = null;
+  let addedViewportMeta = null;
+  function enablePageZoom() {
+    try {
+      let meta = document.querySelector('meta[name="viewport"]');
+      const head = document.head || document.documentElement;
+      if (!meta) {
+        if (!head) return;
+        meta = document.createElement('meta');
+        meta.setAttribute('name', 'viewport');
+        meta.setAttribute('content', 'width=980, minimum-scale=0.25, maximum-scale=5, user-scalable=yes');
+        head.appendChild(meta);
+        addedViewportMeta = meta;
+        return;
+      }
+      if (savedViewportContent === null) savedViewportContent = meta.getAttribute('content') || '';
+      let content = meta.getAttribute('content') || '';
+      content = content.replace(/user-scalable\s*=\s*(no|0)/gi, 'user-scalable=yes');
+      if (!/user-scalable\s*=/i.test(content)) content += ', user-scalable=yes';
+      content = content.replace(/maximum-scale\s*=\s*[\d.]+/gi, 'maximum-scale=5');
+      if (!/maximum-scale\s*=/i.test(content)) content += ', maximum-scale=5';
+      content = content.replace(/minimum-scale\s*=\s*[\d.]+/gi, 'minimum-scale=0.25');
+      if (!/minimum-scale\s*=/i.test(content)) content += ', minimum-scale=0.25';
+      if (meta.getAttribute('content') !== content) meta.setAttribute('content', content);
+    } catch (e) {}
+  }
+
+  function restorePageZoom() {
+    try {
+      if (addedViewportMeta && addedViewportMeta.parentNode) addedViewportMeta.parentNode.removeChild(addedViewportMeta);
+      addedViewportMeta = null;
+      if (savedViewportContent !== null) {
+        const meta = document.querySelector('meta[name="viewport"]');
+        if (meta) meta.setAttribute('content', savedViewportContent);
+      }
+    } catch (e) {}
+    savedViewportContent = null;
+  }
+
   const I18N = {
     zh: {
       categories: '分类',
@@ -1859,6 +1898,7 @@
       </div>`;
     document.body.appendChild(app);
     document.documentElement.classList.add('acsh-page-active');
+    enablePageZoom();
 
     els = {
       brand: app.querySelector('.acsh-brand'),
@@ -3667,7 +3707,24 @@
       renderer.render(scene, camera);
     };
 
+    const activePointers = new Set();
+    let primaryPointerId = null;
     const onPointerDown = (event) => {
+      if (event.pointerType === 'touch') {
+        activePointers.add(event.pointerId);
+        if (activePointers.size > 1) {
+          dragging = false;
+          if (els.stage) els.stage.classList.remove('is-dragging');
+          if (primaryPointerId !== null) {
+            try {
+              canvas.releasePointerCapture(primaryPointerId);
+            } catch (e) {
+            }
+          }
+          return;
+        }
+        primaryPointerId = event.pointerId;
+      }
       if (event.button !== undefined && event.button !== 0 && event.pointerType === 'mouse') return;
       dragging = true;
       lastX = event.clientX;
@@ -3679,6 +3736,7 @@
       if (els.stage) els.stage.classList.add('is-dragging');
     };
     const onPointerMove = (event) => {
+      if (event.pointerType === 'touch' && activePointers.size > 1) return;
       if (!dragging) return;
       const dx = event.clientX - lastX;
       const dy = event.clientY - lastY;
@@ -3689,6 +3747,10 @@
       applyCamera();
     };
     const endDrag = (event) => {
+      if (event.pointerType === 'touch') {
+        activePointers.delete(event.pointerId);
+        if (primaryPointerId === event.pointerId) primaryPointerId = null;
+      }
       if (!dragging) return;
       dragging = false;
       try {
@@ -5169,6 +5231,7 @@
     const existing = document.getElementById(APP_ID);
     if (existing) existing.remove();
     document.documentElement.classList.remove('acsh-page-active');
+    restorePageZoom();
     clearTimeout(toastTimer);
     clearTimeout(searchTimer);
     clearTimeout(previewTimer);
@@ -5239,6 +5302,7 @@
   function routeCheck() {
     if (isAvatarPage()) {
       if (!mounted) mount();
+      else if (app) enablePageZoom();
     } else if (mounted) {
       unmount();
     }

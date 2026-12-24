@@ -1614,7 +1614,7 @@ html.acsh-page-active body {
 #acsh-app #acsh-avatar-canvas {
   padding: 0;
   cursor: grab;
-  touch-action: none;
+  touch-action: pinch-zoom;
   user-select: none;
 }
 
