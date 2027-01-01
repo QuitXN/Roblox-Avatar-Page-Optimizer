@@ -256,8 +256,8 @@ function normalizeEmotes(raw) {
     const assetId = Number(entry && (entry.assetId != null ? entry.assetId : entry.id));
     if (!Number.isFinite(assetId) || assetId <= 0 || seen.has(assetId)) continue;
     const rawPos = Number(entry && entry.position);
-    const position = Number.isFinite(rawPos) ? Math.trunc(rawPos) : out.length;
-    if (position < 0 || position > 7 || usedPos.has(position)) continue;
+    const position = Number.isFinite(rawPos) ? Math.trunc(rawPos) : out.length + 1;
+    if (position < 1 || position > 8 || usedPos.has(position)) continue;
     seen.add(assetId);
     usedPos.add(position);
     out.push({

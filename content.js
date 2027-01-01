@@ -2210,8 +2210,8 @@
       const assetId = Number(entry && (entry.assetId != null ? entry.assetId : entry.id));
       if (!(assetId > 0) || seenIds.has(assetId)) continue;
       const rawPos = Number(entry && entry.position);
-      const position = Number.isFinite(rawPos) ? Math.trunc(rawPos) : out.length;
-      if (position < 0 || position >= MAX_EMOTES || used.has(position)) continue;
+      const position = Number.isFinite(rawPos) ? Math.trunc(rawPos) : out.length + 1;
+      if (position < 1 || position > MAX_EMOTES || used.has(position)) continue;
       used.add(position);
       seenIds.add(assetId);
       out.push({
@@ -2231,16 +2231,17 @@
   }
 
   function emoteSlots(list) {
-    const slots = new Array(MAX_EMOTES).fill(null);
+    const slots = new Array(MAX_EMOTES + 1).fill(null);
     for (const entry of cloneEmotes(list)) slots[entry.position] = entry;
     return slots;
   }
 
   function emotesFromSlots(slots) {
     const out = [];
-    slots.forEach((entry, position) => {
+    for (let position = 1; position <= MAX_EMOTES; position += 1) {
+      const entry = slots[position];
       if (entry && entry.assetId > 0) out.push({ assetId: entry.assetId, assetName: entry.assetName || '', position });
-    });
+    }
     return out;
   }
 
@@ -3079,14 +3080,14 @@
       }
       els.chips.hidden = false;
       els.chips.className = 'acsh-chips acsh-emote-slots';
-      for (let i = 0; i < MAX_EMOTES; i += 1) {
-        const entry = avatar.emotes.find((item) => item.position === i);
+      for (let position = 1; position <= MAX_EMOTES; position += 1) {
+        const entry = avatar.emotes.find((item) => item.position === position);
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'acsh-emote-slot'
           + (entry ? ' is-filled' : '')
-          + (emoteSlot === i ? ' is-active' : '');
-        btn.dataset.emoteSlot = String(i);
+          + (emoteSlot === position ? ' is-active' : '');
+        btn.dataset.emoteSlot = String(position);
         if (entry) {
           const key = 'a' + Number(entry.assetId);
           const fallback = document.createElement('span');
@@ -3105,29 +3106,29 @@
           btn.appendChild(img);
           if (!thumbCache.has(key)) ensureThumbs([{ kind: 'asset', id: Number(entry.assetId) }]);
           btn.setAttribute('aria-label', entry.assetName || t('remove'));
-          if (emoteSlot === i) {
+          if (emoteSlot === position) {
             const clear = document.createElement('span');
             clear.className = 'acsh-emote-slot-x';
             clear.textContent = '×';
             clear.addEventListener('click', (event) => {
               event.stopPropagation();
-              removeEmoteAt(i);
+              removeEmoteAt(position);
             });
             btn.appendChild(clear);
           }
         } else {
           const num = document.createElement('span');
           num.className = 'acsh-emote-slot-num';
-          num.textContent = String(i + 1);
+          num.textContent = String(position);
           btn.appendChild(num);
         }
         btn.addEventListener('click', () => {
-          if (emoteSlot === i && entry) {
+          if (emoteSlot === position && entry) {
             emoteSlot = null;
             renderChips();
             return;
           }
-          emoteSlot = emoteSlot === i ? null : i;
+          emoteSlot = emoteSlot === position ? null : position;
           renderChips();
         });
         els.chips.appendChild(btn);
@@ -4397,7 +4398,7 @@
     const emotes = cloneEmotes(avatar.emotes).map((emote) => ({
       assetId: Number(emote.assetId) || 0,
       assetName: emote.assetName || '',
-      position: Number(emote.position) || 0
+      position: Number(emote.position) || 1
     }));
     return {
       userId: user && user.id ? user.id : 0,
@@ -5823,7 +5824,7 @@
     if (!id) return;
     const current = cloneEmotes(avatar.emotes);
     const existing = current.find((entry) => entry.assetId === id);
-    const targetSlot = emoteSlot !== null && emoteSlot >= 0 && emoteSlot < MAX_EMOTES ? emoteSlot : null;
+    const targetSlot = emoteSlot !== null && emoteSlot >= 1 && emoteSlot <= MAX_EMOTES ? emoteSlot : null;
     if (targetSlot !== null) {
       if (existing && existing.position === targetSlot) {
         removeEmoteAt(targetSlot);
@@ -5842,7 +5843,7 @@
       return;
     }
     const slots = emoteSlots(current);
-    const free = slots.findIndex((entry) => !entry);
+    const free = slots.findIndex((entry, position) => position > 0 && !entry);
     if (free < 0) {
       showToast('warn', t('emoteFull'));
       return;
