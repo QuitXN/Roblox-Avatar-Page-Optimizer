@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Roblox Avatar Page Optimizer · Userscript
 // @namespace    https://www.roblox.com/
-// @version      2.1.1
+// @version      2.1.0
 // @description  优化 Roblox 虚拟形象页面，支持自动保存、库存与目录搜索、套装和动作管理、目录购买与官方购物车
 // @match        https://www.roblox.com/*
 // @run-at       document-start
