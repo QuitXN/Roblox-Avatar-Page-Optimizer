@@ -2,7 +2,8 @@
   const APP_ID = 'acsh-app';
   if (document.getElementById(APP_ID)) return;
 
-  const DEFAULT_ENTRY = 'tshirt-acc';
+  const CATALOG_DEFAULT_ENTRY = 'tshirt-acc';
+  const DEFAULT_ENTRY = 'recent-added';
 
   const AUTO_LANG = (() => {
     const list = (navigator.languages && navigator.languages.length)
@@ -61,8 +62,8 @@
       clothing: '服装',
       classic: '经典服装',
       body: '身体',
-      accessory: '饰品',
-      poolAccessory: '饰品',
+      accessory: '配饰',
+      poolAccessory: '配饰',
       poolClothing: '服装',
       poolFull: '已满',
       poolHairNote: '头发各池子占用一位置',
@@ -98,8 +99,7 @@
       retry: '重试',
       endOfList: '已经到底了',
       previewTitle: '形象预览',
-      previewSub: '当前 Roblox 形象',
-      previewDraftSub: '试穿预览（未保存）',
+      previewSavedPending: '形象已保存，预览将在稍后重构',
       preview3d: '3D',
       preview2d: '2D',
       skinTonePartAll: '全身',
@@ -121,18 +121,33 @@
       scaleTypeR15: '15 型号',
       preview3dFallback: '3D 预览加载失败，已切换到 2D',
       refreshPreview: '重构一次',
-      previewNote: '试穿不会自动保存，点击“保存”后生效',
-      undo: '撤销',
-      redo: '恢复',
-      reset: '重置',
       save: '保存',
       buy: '购买',
+      buying: '购买中…',
+      cart: '购物车',
+      addToCart: '加入购物车',
+      removeFromCart: '移出购物车',
+      cartAdded: '已加入购物车：{name}',
+      cartRemoved: '已移出购物车：{name}',
+      cartEmpty: '购物车是空的',
+      cartTotal: '合计',
+      cartBuyAll: '全部购买',
+      refreshingPrices: '更新价格中…',
+      balanceLabel: '余额 R$',
+      remainingLabel: '购买后剩余',
+      purchaseSuccess: '已购买：{name}',
+      cartPurchased: '已购买 {n} 件物品',
+      confirmBuyTitle: '确认购买',
+      confirmBuyDesc: '确认购买以下物品？',
+      productIdLabel: '商品 ID',
+      priceLabel: '价格',
+      confirmBuy: '确认购买',
       wornTitle: '已穿戴',
       wornEmptyTitle: '还没有穿戴物品',
       wornEmptyBody: '点击物品即可穿戴。',
       wornGroupClothing: '服装',
       wornGroupClassic: '经典服装',
-      wornGroupAccessory: '饰品',
+      wornGroupAccessory: '配饰',
       wornGroupMakeup: '妆容',
       wornGroupBody: '身体',
       wornGroupBackground: '背景',
@@ -141,11 +156,18 @@
       ownedTag: '已拥有',
       moveUp: '上移',
       moveDown: '下移',
-      adjust: '饰品微调',
+      adjust: '配饰调整',
       remove: '脱下',
       exit: '返回',
       notLogged: '未登录 Roblox',
       userFallback: '访客',
+      addAccount: '添加账号',
+      switchAccount: '切换账号',
+      currentAccount: '当前账号',
+      accountLoading: '正在读取账号…',
+      accountSwitchFailed: '切换账号失败',
+      accountAddFailed: '无法添加账号',
+      accountNoBlob: '请先在 Roblox 上登录账号',
       free: '免费',
       offSale: '已下架',
       unsupported: '该物品不支持叠加',
@@ -177,8 +199,8 @@
       errReadFailed: '读取当前形象失败，请刷新页面后重试',
       errLimit: '请检测是否达到上限',
       errClothingLimit: '服装池已叠满',
-      errAccessoryLimit: '饰品池已叠满',
-      errBothLimits: '服装池和饰品池均已叠满',
+      errAccessoryLimit: '配饰池已叠满',
+      errBothLimits: '服装池和配饰池均已叠满',
       errEyebrowLimit: '眉毛最多只能装备 1 个',
       errEyelashLimit: '睫毛最多只能装备 1 个',
       errMakeupLimit: '其他妆容最多只能装备 6 个',
@@ -217,7 +239,7 @@
       errOutfitDelete: '删除形象失败，请重试',
       errOutfitRename: '重命名形象失败，请重试',
       errOutfitUpdate: '更新形象失败，请重试',
-      adjustTitle: '饰品微调',
+      adjustTitle: '配饰调整',
       adjustDesc: '调整后点击应用即可试穿，保存形象后生效。',
       adjustPosition: '位置',
       adjustRotation: '旋转',
@@ -270,8 +292,7 @@
       retry: 'Retry',
       endOfList: 'You have reached the end',
       previewTitle: 'Avatar Preview',
-      previewSub: 'Current Roblox avatar',
-      previewDraftSub: 'Try-on preview (unsaved)',
+      previewSavedPending: 'Avatar saved. Preview will rebuild shortly',
       preview3d: '3D',
       preview2d: '2D',
       skinTonePartAll: 'All',
@@ -293,12 +314,27 @@
       scaleTypeR15: 'Type 15',
       preview3dFallback: '3D preview failed. Switched to 2D.',
       refreshPreview: 'Rebuild once',
-      previewNote: 'Try-ons are not saved until you click Save',
-      undo: 'Undo',
-      redo: 'Redo',
-      reset: 'Reset',
       save: 'Save',
       buy: 'Buy',
+      buying: 'Buying…',
+      cart: 'Shopping cart',
+      addToCart: 'Add to cart',
+      removeFromCart: 'Remove from cart',
+      cartAdded: 'Added to cart: {name}',
+      cartRemoved: 'Removed from cart: {name}',
+      cartEmpty: 'Your cart is empty',
+      cartTotal: 'Total',
+      cartBuyAll: 'Buy all',
+      refreshingPrices: 'Updating prices…',
+      balanceLabel: 'Balance R$',
+      remainingLabel: 'After purchase',
+      purchaseSuccess: 'Purchased: {name}',
+      cartPurchased: 'Purchased {n} item(s)',
+      confirmBuyTitle: 'Confirm purchase',
+      confirmBuyDesc: 'Are you sure you want to buy this item?',
+      productIdLabel: 'Item ID',
+      priceLabel: 'Price',
+      confirmBuy: 'Confirm purchase',
       wornTitle: 'Wearing',
       wornEmptyTitle: 'Nothing worn yet',
       wornEmptyBody: 'Click any item to wear it.',
@@ -313,11 +349,18 @@
       ownedTag: 'Owned',
       moveUp: 'Move up',
       moveDown: 'Move down',
-      adjust: 'Adjust accessory',
+      adjust: 'Accessory Adjustment',
       remove: 'Remove',
       exit: 'Back',
       notLogged: 'Not logged in',
       userFallback: 'Guest',
+      addAccount: 'Add account',
+      switchAccount: 'Switch account',
+      currentAccount: 'Current account',
+      accountLoading: 'Loading accounts…',
+      accountSwitchFailed: 'Could not switch account',
+      accountAddFailed: 'Could not add account',
+      accountNoBlob: 'Log in to Roblox first',
       free: 'Free',
       offSale: 'Off sale',
       unsupported: 'This item does not support wearing',
@@ -389,7 +432,7 @@
       errOutfitDelete: 'Could not delete avatar. Try again.',
       errOutfitRename: 'Could not rename avatar. Try again.',
       errOutfitUpdate: 'Could not update avatar. Try again.',
-      adjustTitle: 'Adjust accessory',
+      adjustTitle: 'Accessory Adjustment',
       adjustDesc: 'Click Apply to try it on. Click Save to keep it.',
       adjustPosition: 'Position',
       adjustRotation: 'Rotation',
@@ -425,10 +468,21 @@
     motion: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14.5" cy="5.5" r="2.2"/><path d="M13.5 8.5 9.5 15l4 .5 2.5 4M9.5 15l-4.5 2M13.2 10.2l4 1.8 3-1"/></svg>',
     undo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 4.5 11.5 9 16"/><path d="M5 11.5h8.5a5.5 5.5 0 0 1 0 11H10"/></svg>',
     redo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 7 4.5 4.5L15 16"/><path d="M19 11.5h-8.5a5.5 5.5 0 0 0 0 11H14"/></svg>',
-    reset: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11a7.5 7.5 0 1 1 2.2 6.1"/><path d="M4.5 5.5V11h5.2"/></svg>'
+    reset: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11a7.5 7.5 0 1 1 2.2 6.1"/><path d="M4.5 5.5V11h5.2"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3.2 2"/></svg>',
+    cart: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/><path d="M3 4h2.2l2.3 11.2h10.8l2-7.7H6.2"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
   };
 
   const GROUPS = [
+    {
+      id: 'recent',
+      icon: 'clock',
+      entries: [
+        { id: 'recent-added', recent: 'added', inventoryOnly: true },
+        { id: 'recent-worn', recent: 'worn', inventoryOnly: true }
+      ]
+    },
     {
       id: 'body',
       icon: 'user',
@@ -437,7 +491,7 @@
         { id: 'body-scale', special: 'scale' },
         { id: 'full-bodies', bundleTypeIds: [1], fullBody: true },
         { id: 'hair', assetTypeIds: [41] },
-        { id: 'head', bundleTypeIds: [4], assetTypeIds: [17, 79] },
+        { id: 'head', outfitSubTypes: [2] },
         { id: 'torso', assetTypeIds: [27], inventoryOnly: true },
         { id: 'left-arm', assetTypeIds: [29], inventoryOnly: true },
         { id: 'right-arm', assetTypeIds: [28], inventoryOnly: true },
@@ -456,16 +510,12 @@
         { id: 'pants-acc', assetTypeIds: [66] },
         { id: 'shorts-acc', assetTypeIds: [69] },
         { id: 'dress-skirt', assetTypeIds: [72] },
-        { id: 'shoes', assetTypeIds: [70, 71], bundleTypeIds: [3], shoes: true }
-      ]
-    },
-    {
-      id: 'classic',
-      icon: 'shirt',
-      entries: [
-        { id: 'classic-tshirt', assetTypeIds: [2] },
+        { id: 'left-shoe', assetTypeIds: [70], outfitSubTypes: [4], shoes: true, inventoryOnly: true },
+        { id: 'right-shoe', assetTypeIds: [71], outfitSubTypes: [4], shoes: true, inventoryOnly: true },
+        { id: 'shoes', catalogBundleTypeIds: [3], shoes: true, catalogOnly: true },
         { id: 'classic-shirt', assetTypeIds: [11] },
-        { id: 'classic-pants', assetTypeIds: [12] }
+        { id: 'classic-pants', assetTypeIds: [12] },
+        { id: 'classic-tshirt', assetTypeIds: [2] }
       ]
     },
     {
@@ -478,7 +528,8 @@
         { id: 'shoulder', assetTypeIds: [44] },
         { id: 'front', assetTypeIds: [45] },
         { id: 'back', assetTypeIds: [46] },
-        { id: 'waist', assetTypeIds: [47] }
+        { id: 'waist', assetTypeIds: [47] },
+        { id: 'gear', assetTypeIds: [19] }
       ]
     },
     {
@@ -519,6 +570,8 @@
   ];
 
   const ENTRY_LABELS = {
+    'recent-added': ['最近添加', 'Recently Added'],
+    'recent-worn': ['最近穿戴', 'Recently Equipped'],
     'skin-tone': ['肤色', 'Skin tone'],
     'body-scale': ['体型', 'Body scale'],
     'full-bodies': ['套装', 'Full Bodies'],
@@ -533,23 +586,26 @@
     'animation-packs': ['动画包', 'Animation packs'],
     'tshirt-acc': ['T恤', 'T-Shirts'],
     'shirt-acc': ['衬衫', 'Shirts'],
-    'sweater-acc': ['卫衣', 'Sweaters'],
+    'sweater-acc': ['毛衣', 'Sweaters'],
     'jacket-acc': ['夹克', 'Jackets'],
     'pants-acc': ['裤子', 'Pants'],
     'shorts-acc': ['短裤', 'Shorts'],
-    'dress-skirt': ['连衣裙与短裙', 'Dresses & Skirts'],
+    'dress-skirt': ['裙子', 'Dresses & Skirts'],
+    'left-shoe': ['左脚鞋子', 'Left Shoes'],
+    'right-shoe': ['右脚鞋子', 'Right Shoes'],
     shoes: ['鞋子', 'Shoes'],
     'classic-tshirt': ['经典T恤', 'Classic T-Shirts'],
     'classic-shirt': ['经典衬衫', 'Classic Shirts'],
     'classic-pants': ['经典裤子', 'Classic Pants'],
-    hat: ['帽子', 'Hats'],
+    hat: ['头部', 'Head'],
     hair: ['发型', 'Hair'],
-    'face-acc': ['脸部饰品', 'Face Accessories'],
+    'face-acc': ['脸部', 'Face'],
     neck: ['颈部', 'Neck'],
     shoulder: ['肩部', 'Shoulder'],
     front: ['前部', 'Front'],
     back: ['背部', 'Back'],
     waist: ['腰部', 'Waist'],
+    gear: ['装备', 'Gear'],
     'makeup-eyes': ['眼妆', 'Eyes'],
     'makeup-face': ['面妆', 'Face'],
     'makeup-lips': ['唇妆', 'Lips'],
@@ -558,10 +614,10 @@
   };
 
   const GROUP_LABELS = {
+    recent: ['最近', 'Recent'],
     body: ['身体', 'Body'],
     clothing: ['服装', 'Clothing'],
-    classic: ['经典服装', 'Classic clothing'],
-    accessory: ['饰品', 'Accessories'],
+    accessory: ['配饰', 'Accessories'],
     makeup: ['妆容', 'Makeup'],
     emotes: ['动作', 'Emotes'],
     'animation-packs': ['动画包', 'Animation packs'],
@@ -569,25 +625,26 @@
   };
 
   const TYPE_LABELS = {
-    Hat: ['帽子', 'Hat'],
+    Hat: ['头部', 'Head'],
     Hair: ['头发', 'Hair'],
     HairAccessory: ['头发', 'Hair'],
-    FaceAccessory: ['脸部饰品', 'Face accessory'],
+    FaceAccessory: ['脸部', 'Face'],
     NeckAccessory: ['颈部', 'Neck'],
     ShoulderAccessory: ['肩部', 'Shoulder'],
     FrontAccessory: ['前部', 'Front'],
     BackAccessory: ['背部', 'Back'],
     WaistAccessory: ['腰部', 'Waist'],
+    Gear: ['装备', 'Gear'],
     EyebrowAccessory: ['眉毛', 'Eyebrows'],
     EyelashAccessory: ['睫毛', 'Eyelashes'],
     TShirtAccessory: ['T恤', 'T-shirt'],
     ShirtAccessory: ['衬衫', 'Shirt'],
     PantsAccessory: ['裤子', 'Pants'],
     JacketAccessory: ['夹克', 'Jacket'],
-    SweaterAccessory: ['卫衣', 'Sweater'],
+    SweaterAccessory: ['毛衣', 'Sweater'],
     ShortsAccessory: ['短裤', 'Shorts'],
-    LeftShoeAccessory: ['左鞋', 'Left shoe'],
-    RightShoeAccessory: ['右鞋', 'Right shoe'],
+    LeftShoeAccessory: ['左脚鞋子', 'Left shoe'],
+    RightShoeAccessory: ['右脚鞋子', 'Right shoe'],
     DressSkirtAccessory: ['裙装', 'Dress & skirt'],
     Head: ['头部', 'Head'],
     DynamicHead: ['头部', 'Head'],
@@ -627,20 +684,20 @@
 
   const ALLOWED_TYPES = new Set([
     'Hat', 'Hair', 'HairAccessory', 'FaceAccessory', 'NeckAccessory', 'ShoulderAccessory',
-    'FrontAccessory', 'BackAccessory', 'WaistAccessory', 'EyebrowAccessory', 'EyelashAccessory',
+    'FrontAccessory', 'BackAccessory', 'WaistAccessory', 'Gear', 'EyebrowAccessory', 'EyelashAccessory',
     'FaceMakeup', 'LipMakeup', 'EyeMakeup',
     'TShirtAccessory', 'ShirtAccessory', 'PantsAccessory', 'JacketAccessory', 'SweaterAccessory',
     'ShortsAccessory', 'LeftShoeAccessory', 'RightShoeAccessory', 'DressSkirtAccessory'
   ]);
   const ALLOWED_TYPE_IDS = new Set([
-    8, 41, 42, 43, 44, 45, 46, 47, 64, 65, 66, 67, 68, 69, 70, 71, 72, 76, 77, 88, 89, 90
+    8, 19, 41, 42, 43, 44, 45, 46, 47, 64, 65, 66, 67, 68, 69, 70, 71, 72, 76, 77, 88, 89, 90
   ]);
   const ACCESSORY_TYPES = new Set([
     'Hat', 'Hair', 'HairAccessory', 'FaceAccessory', 'NeckAccessory', 'ShoulderAccessory',
-    'FrontAccessory', 'BackAccessory', 'WaistAccessory', 'EyebrowAccessory', 'EyelashAccessory',
+    'FrontAccessory', 'BackAccessory', 'WaistAccessory', 'Gear', 'EyebrowAccessory', 'EyelashAccessory',
     'FaceMakeup', 'LipMakeup', 'EyeMakeup'
   ]);
-  const ACCESSORY_IDS = new Set([8, 41, 42, 43, 44, 45, 46, 47, 76, 77, 88, 89, 90]);
+  const ACCESSORY_IDS = new Set([8, 19, 41, 42, 43, 44, 45, 46, 47, 76, 77, 88, 89, 90]);
   const CLOTHING_TYPES = new Set([
     'Hair', 'HairAccessory', 'TShirtAccessory', 'ShirtAccessory', 'PantsAccessory', 'JacketAccessory',
     'SweaterAccessory', 'ShortsAccessory', 'LeftShoeAccessory', 'RightShoeAccessory', 'DressSkirtAccessory'
@@ -665,7 +722,7 @@
   const EMOTE_TYPES = new Set(['EmoteAnimation']);
   const EMOTE_IDS = new Set([61]);
   const MAX_EMOTES = 8;
-  const ALL_INVENTORY_BUNDLE_TYPES = [1, 2, 3, 4];
+  const ALL_INVENTORY_BUNDLE_TYPES = [1];
   const STACK_POOL_LIMIT = 10;
   const MAX_MAKEUP_OTHER = 6;
   const BUNDLE_TYPE_ID_BY_NAME = { BodyParts: 1, Animations: 2, Shoes: 3, DynamicHead: 4 };
@@ -734,7 +791,7 @@
   };
   const TYPE_BY_ID = {
     2: 'TShirt', 11: 'Shirt', 12: 'Pants',
-    8: 'Hat', 17: 'Head', 18: 'Face', 27: 'Torso', 28: 'RightArm', 29: 'LeftArm',
+    8: 'Hat', 17: 'Head', 18: 'Face', 19: 'Gear', 27: 'Torso', 28: 'RightArm', 29: 'LeftArm',
     30: 'LeftLeg', 31: 'RightLeg', 41: 'HairAccessory', 42: 'FaceAccessory', 43: 'NeckAccessory',
     44: 'ShoulderAccessory', 45: 'FrontAccessory', 46: 'BackAccessory', 47: 'WaistAccessory',
     64: 'TShirtAccessory', 65: 'ShirtAccessory', 66: 'PantsAccessory', 67: 'JacketAccessory',
@@ -794,6 +851,20 @@
   let els = {};
   let busy = false;
   let avatarRules = null;
+  let cart = [];
+  let cartBuying = false;
+  let cartPricesLoading = false;
+  let cartPriceSeq = 0;
+  let robuxBalance = null;
+  let robuxBalanceLoading = false;
+  let robuxBalanceSeq = 0;
+  let purchaseBusy = false;
+  let pendingBuy = null;
+  let ownedCache = new Set();
+  let ownedCacheUid = 0;
+  const CART_KEY = 'acsh-market-cart';
+  const OFFICIAL_CART_PREFIX = 'Roblox.AvatarMarketplace.Cart:';
+  const OWNED_CACHE_PREFIX = 'acsh-owned-';
 
   const avatar = {
     ids: new Set(),
@@ -801,8 +872,6 @@
     savedAssets: [],
     avatarType: 'R15',
     savedAvatarType: 'R15',
-    undoStack: [],
-    redoStack: [],
     saving: false,
     loaded: false,
     bodyColors: null,
@@ -813,7 +882,6 @@
     savedEmotes: []
   };
   let skinPart = 'all';
-  let scaleDragSnapshot = null;
   let animCategory = 'full';
   let emoteSlot = null;
 
@@ -846,6 +914,8 @@
   const scrollPositions = new Map();
   const thumbCache = new Map();
   const pendingThumbKeys = new Set();
+  const thumbRetryCounts = new Map();
+  const thumbRetryTimers = new Set();
   let thumbBatch = Promise.resolve();
   const outfitThumbCache = new Map();
   const pendingOutfitThumbs = new Set();
@@ -853,8 +923,6 @@
   const wornRequested = new Set();
   const bundleAssetCache = new Map();
   const collapsedGroups = new Set();
-  const renderCache = new Map();
-  const renderCacheKeys = [];
 
   let previewMode = '3d';
   let previewUrl = '';
@@ -863,8 +931,15 @@
   let previewLoading = false;
   let previewTimer = 0;
   let modelViewer = null;
+  let lastModelData = null;
 
   let modalOpen = false;
+  let accountMenuOpen = false;
+  let accountListLoading = false;
+  let accountListLoaded = false;
+  let accountList = [];
+  let activeAccountId = '';
+  let accountSwitchBusy = false;
   let adjustOpen = false;
   let outfitPopOpen = false;
   let outfitPopAnchor = null;
@@ -915,7 +990,7 @@
     if (/其他妆容|other makeup/i.test(m)) return 'errMakeupLimit';
     if (/均已叠满|both pools/i.test(m)) return 'errBothLimits';
     if (/服装池|clothing pool/i.test(m)) return 'errClothingLimit';
-    if (/饰品池|accessory pool/i.test(m)) return 'errAccessoryLimit';
+    if (/配饰池|accessory pool/i.test(m)) return 'errAccessoryLimit';
     if (/上限|limit/i.test(m)) return 'errLimit';
     if (/不支持叠加|not support/i.test(m)) return 'errUnsupported';
     if (/未拥有|not owned|purchase|购买/i.test(m)) return 'errNotOwned';
@@ -1197,6 +1272,9 @@
     if (isBundle && typeof card.bundleType === 'number') {
       card.bundleType = BUNDLE_TYPE_NAME_BY_ID[card.bundleType] || String(card.bundleType);
     }
+    if (!card.owned && !isRepeatableItem(card) && ownedCache.has(cartKeyOf(card))) {
+      card.owned = true;
+    }
     return card;
   }
 
@@ -1215,7 +1293,9 @@
   }
 
   function cardThumbKey(item) {
-    return item.kind === 'asset' ? 'a' + item.id : 'b' + item.id;
+    if (item.kind === 'asset') return 'a' + item.id;
+    if (item.outfitThumb) return 'o' + item.id;
+    return 'b' + item.id;
   }
 
   function isAlphaThumb(item) {
@@ -1248,6 +1328,701 @@
     if (/free/i.test(status)) return t('free');
     if (Number(item.price) > 0) return 'R$ ' + Number(item.price).toLocaleString();
     return '';
+  }
+
+  function cartKeyOf(item) {
+    return (isBundleCard(item) ? 'bundle' : 'asset') + ':' + Number(item && item.id);
+  }
+
+  function isRepeatableItem(item) {
+    if (!item) return false;
+    if (item.repeatable === true) return true;
+    const total = Number(item.totalQuantity) || 0;
+    if (total <= 0) return false;
+    const limit = item.quantityLimitPerUser;
+    if (limit == null || limit === '') return true;
+    const n = Number(limit);
+    return !Number.isFinite(n) || n <= 0 || n > 1;
+  }
+
+  function loadOwnedCache(uid) {
+    ownedCache = new Set();
+    ownedCacheUid = Number(uid) || 0;
+    if (!ownedCacheUid) return;
+    try {
+      const raw = localStorage.getItem(OWNED_CACHE_PREFIX + ownedCacheUid);
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) {
+        ownedCache = new Set(parsed.filter((key) => typeof key === 'string' && key));
+      }
+    } catch (e) {}
+  }
+
+  function saveOwnedCache() {
+    if (!ownedCacheUid) return;
+    try {
+      localStorage.setItem(OWNED_CACHE_PREFIX + ownedCacheUid, JSON.stringify(Array.from(ownedCache)));
+    } catch (e) {}
+  }
+
+  function cacheOwnedKey(key) {
+    if (!key || !ownedCacheUid) return;
+    ownedCache.add(key);
+    saveOwnedCache();
+  }
+
+  function isInCart(item) {
+    if (!item) return false;
+    const key = cartKeyOf(item);
+    return cart.some((entry) => entry.key === key);
+  }
+
+  function officialCartStorageKey(uid) {
+    const id = Number(uid) || Number(user && user.id) || 0;
+    return OFFICIAL_CART_PREFIX + (id || '');
+  }
+
+  function emptyOfficialCartState() {
+    return {
+      totalPrice: null,
+      currentUserBalance: null,
+      items: [],
+      selectedItems: {},
+      resellers: {},
+      purchaseParams: {},
+      itemDetails: {}
+    };
+  }
+
+  function readOfficialCartState(uid) {
+    const base = emptyOfficialCartState();
+    try {
+      const raw = localStorage.getItem(officialCartStorageKey(uid));
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (!parsed || typeof parsed !== 'object') return base;
+      return {
+        totalPrice: parsed.totalPrice != null ? parsed.totalPrice : null,
+        currentUserBalance: parsed.currentUserBalance != null ? parsed.currentUserBalance : null,
+        items: Array.isArray(parsed.items) ? parsed.items : [],
+        selectedItems: parsed.selectedItems && typeof parsed.selectedItems === 'object' ? parsed.selectedItems : {},
+        resellers: parsed.resellers && typeof parsed.resellers === 'object' ? parsed.resellers : {},
+        purchaseParams: parsed.purchaseParams && typeof parsed.purchaseParams === 'object' ? parsed.purchaseParams : {},
+        itemDetails: parsed.itemDetails && typeof parsed.itemDetails === 'object' ? parsed.itemDetails : {}
+      };
+    } catch (e) {
+      return base;
+    }
+  }
+
+  function officialDetailPrice(details) {
+    if (!details) return null;
+    const status = String(details.priceStatus || '');
+    if (/free/i.test(status)) return 0;
+    const raw = details.lowestPrice != null ? details.lowestPrice
+      : (details.price != null ? details.price : details.lowestResalePrice);
+    const price = Number(raw);
+    return Number.isFinite(price) ? price : null;
+  }
+
+  function officialDetailFromEntry(entry) {
+    const bundle = isBundleCard(entry);
+    const itemType = bundle ? 'Bundle' : 'Asset';
+    const price = Number(entry.price) || 0;
+    const status = String(entry.priceStatus || '');
+    const detail = {
+      id: Number(entry.id),
+      itemType,
+      name: String(entry.name || ''),
+      price,
+      lowestPrice: price,
+      lowestResalePrice: 0,
+      priceStatus: status,
+      creatorName: String(entry.creatorName || ''),
+      creatorType: 'User',
+      isOffSale: /off.?sale|noresellers/i.test(status),
+      hasResellers: false,
+      itemRestrictions: Array.isArray(entry.itemRestrictions) ? entry.itemRestrictions.slice() : [],
+      collectibleItemId: entry.collectibleItemId || null,
+      totalQuantity: Number(entry.totalQuantity) || 0,
+      unitsAvailableForConsumption: 0,
+      bundledItems: []
+    };
+    if (entry.quantityLimitPerUser != null) detail.quantityLimitPerUser = Number(entry.quantityLimitPerUser);
+    if (entry.assetType) detail.assetType = entry.assetType;
+    if (entry.assetTypeId) detail.assetTypeId = Number(entry.assetTypeId);
+    if (entry.bundleType) detail.bundleType = entry.bundleType;
+    return detail;
+  }
+
+  function writeOfficialCartState(state, uid) {
+    let total = 0;
+    for (const item of state.items) {
+      const id = Number(item.itemId || item.id);
+      const details = state.itemDetails && state.itemDetails[id];
+      const price = officialDetailPrice(details);
+      if (price != null) total += Math.max(0, price);
+    }
+    state.totalPrice = total;
+    try {
+      localStorage.setItem(officialCartStorageKey(uid), JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  function officialItemsToEntries(state) {
+    const out = [];
+    const seen = new Set();
+    for (const raw of state.items || []) {
+      const kind = /^bundle$/i.test(String(raw.itemType || '')) ? 'bundle' : 'asset';
+      const id = Number(raw.itemId != null ? raw.itemId : raw.id);
+      if (!id) continue;
+      const key = (kind === 'bundle' ? 'bundle:' : 'asset:') + id;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const details = (state.itemDetails && state.itemDetails[id]) || {};
+      const rawType = details.assetType != null ? details.assetType : details.assetTypeId;
+      let assetType = '';
+      let assetTypeId = 0;
+      if (kind === 'asset') {
+        if (typeof rawType === 'string' && !/^\d+$/.test(rawType)) assetType = rawType;
+        else if (rawType != null) assetTypeId = Number(rawType) || 0;
+        else if (details.type && typeof details.type === 'string' && !/^\d+$/.test(details.type)) assetType = details.type;
+      }
+      let price = officialDetailPrice(details);
+      if (price == null) price = 0;
+      const entry = {
+        key,
+        kind,
+        itemType: kind === 'bundle' ? 'Bundle' : 'Asset',
+        id,
+        name: String(raw.itemName || details.name || ('#' + id)),
+        price,
+        priceStatus: String(details.priceStatus || ''),
+        creatorName: String(details.creatorName || (details.creator && details.creator.name) || ''),
+        assetType,
+        assetTypeId,
+        bundleType: String(details.bundleType || ''),
+        totalQuantity: Number(details.totalQuantity) || 0,
+        quantityLimitPerUser: details.quantityLimitPerUser != null ? Number(details.quantityLimitPerUser) : null,
+        collectibleItemId: raw.collectibleItemId || details.collectibleItemId || null,
+        addedToCartAt: Number(raw.addedToCardAt) || 0
+      };
+      entry.repeatable = isRepeatableItem(entry);
+      out.push(entry);
+    }
+    return out;
+  }
+
+  function migrateLegacyCartToOfficial(state, uid) {
+    let legacy = [];
+    try {
+      const raw = localStorage.getItem(CART_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) legacy = parsed;
+    } catch (e) {}
+    if (!legacy.length) return state;
+    let changed = false;
+    for (const entry of legacy) {
+      if (!entry || !Number(entry.id)) continue;
+      const kind = entry.kind === 'bundle' ? 'bundle' : 'asset';
+      const itemType = kind === 'bundle' ? 'Bundle' : 'Asset';
+      const id = Number(entry.id);
+      if (!state.items.some((it) => Number(it.itemId) === id && /^bundle$/i.test(String(it.itemType || '')) === (kind === 'bundle'))) {
+        const item = {
+          itemId: id,
+          itemType,
+          itemName: String(entry.name || ''),
+          addedToCardAt: Number(entry.addedToCartAt) || Date.now()
+        };
+        if (entry.collectibleItemId) item.collectibleItemId = entry.collectibleItemId;
+        state.items.push(item);
+        state.selectedItems[itemType.toLowerCase() + id] = true;
+        changed = true;
+      }
+      if (!state.itemDetails[id]) {
+        state.itemDetails[id] = officialDetailFromEntry({
+          id,
+          kind,
+          itemType,
+          name: entry.name,
+          price: entry.price,
+          priceStatus: entry.priceStatus,
+          creatorName: entry.creatorName,
+          assetType: entry.assetType,
+          assetTypeId: entry.assetTypeId,
+          bundleType: entry.bundleType,
+          totalQuantity: entry.totalQuantity,
+          quantityLimitPerUser: entry.quantityLimitPerUser,
+          itemRestrictions: entry.itemRestrictions,
+          collectibleItemId: entry.collectibleItemId
+        });
+        changed = true;
+      }
+    }
+    if (changed) writeOfficialCartState(state, uid);
+    try {
+      localStorage.removeItem(CART_KEY);
+    } catch (e) {}
+    return state;
+  }
+
+  function loadCart(uid, refreshUI) {
+    const id = Number(uid) || Number(user && user.id) || 0;
+    if (!id) {
+      cart = [];
+      if (refreshUI) updateCartUI();
+      return;
+    }
+    let state = readOfficialCartState(id);
+    state = migrateLegacyCartToOfficial(state, id);
+    cart = officialItemsToEntries(state);
+    if (refreshUI) updateCartUI();
+  }
+
+  function addToOfficialCart(item, uid) {
+    if (!item || !item.id) return false;
+    const id = Number(uid) || Number(user && user.id) || 0;
+    if (!id) return false;
+    const bundle = isBundleCard(item);
+    const itemType = bundle ? 'Bundle' : 'Asset';
+    const itemId = Number(item.id);
+    const state = readOfficialCartState(id);
+    const exists = state.items.some((it) => Number(it.itemId) === itemId && String(it.itemType || '').toLowerCase() === itemType.toLowerCase());
+    if (!exists) {
+      const officialItem = {
+        itemId,
+        itemType,
+        itemName: String(item.name || ''),
+        addedToCardAt: Date.now()
+      };
+      if (item.collectibleItemId) officialItem.collectibleItemId = item.collectibleItemId;
+      if (Array.isArray(item.timedOptions) && item.timedOptions.length) officialItem.timedOptions = item.timedOptions;
+      state.items.push(officialItem);
+    }
+    state.selectedItems[itemType.toLowerCase() + itemId] = true;
+    if (!state.itemDetails[itemId]) state.itemDetails[itemId] = officialDetailFromEntry(item);
+    writeOfficialCartState(state, id);
+    cart = officialItemsToEntries(state);
+    return true;
+  }
+
+  function removeFromOfficialCart(key, uid) {
+    const id = Number(uid) || Number(user && user.id) || 0;
+    if (!id || !key) return false;
+    const sep = key.indexOf(':');
+    const kind = key.slice(0, sep) === 'bundle' ? 'bundle' : 'asset';
+    const itemId = Number(key.slice(sep + 1));
+    if (!itemId) return false;
+    const itemType = kind === 'bundle' ? 'Bundle' : 'Asset';
+    const state = readOfficialCartState(id);
+    const before = state.items.length;
+    state.items = state.items.filter((it) => !(Number(it.itemId) === itemId && String(it.itemType || '').toLowerCase() === itemType.toLowerCase()));
+    if (state.items.length === before) {
+      cart = officialItemsToEntries(state);
+      return false;
+    }
+    delete state.selectedItems[itemType.toLowerCase() + itemId];
+    delete state.resellers[itemId];
+    if (!state.items.some((it) => Number(it.itemId) === itemId)) delete state.itemDetails[itemId];
+    writeOfficialCartState(state, id);
+    cart = officialItemsToEntries(state);
+    return true;
+  }
+
+  function removeCartByKey(key, update) {
+    const removed = removeFromOfficialCart(key);
+    if (!removed) return false;
+    if (update !== false) updateCartUI();
+    return true;
+  }
+
+  function updateCartUI() {
+    if (!app) return;
+    app.querySelectorAll('[data-cart-key]').forEach((btn) => {
+      const key = btn.getAttribute('data-cart-key');
+      const active = cart.some((entry) => entry.key === key);
+      btn.classList.toggle('is-in-cart', active);
+      const label = t(active ? 'removeFromCart' : 'addToCart');
+      btn.setAttribute('aria-label', label);
+      btn.title = label;
+    });
+    const badge = app.querySelector('#acsh-cart-badge');
+    if (badge) {
+      badge.textContent = String(cart.length);
+      badge.hidden = !cart.length;
+    }
+    if (els.cartModal && !els.cartModal.hidden) renderCartModal();
+  }
+
+  function syncCartFromOfficial() {
+    if (!user) return;
+    const state = readOfficialCartState(user.id);
+    cart = officialItemsToEntries(state);
+    updateCartUI();
+  }
+
+  function toggleCart(item) {
+    if (!item || !item.id || item.owned) return;
+    const key = cartKeyOf(item);
+    if (isInCart(item)) {
+      removeFromOfficialCart(key);
+      showToast('info', t('cartRemoved', { name: item.name || ('#' + item.id) }));
+    } else {
+      addToOfficialCart(item);
+      showToast('info', t('cartAdded', { name: item.name || ('#' + item.id) }));
+    }
+    updateCartUI();
+  }
+
+  function openCartModal() {
+    if (!els.cartModal) return;
+    syncCartFromOfficial();
+    els.cartModal.hidden = false;
+    renderCartModal();
+    refreshRobuxBalance();
+    if (cart.length) refreshCartPrices();
+  }
+
+  function robuxBalanceText() {
+    if (robuxBalanceLoading) return '…';
+    if (robuxBalance == null) return '—';
+    return Number(robuxBalance).toLocaleString();
+  }
+
+  function remainingBalanceText(amount) {
+    if (robuxBalanceLoading) return '…';
+    if (robuxBalance == null) return '—';
+    return (Number(robuxBalance) - (Number(amount) || 0)).toLocaleString();
+  }
+
+  function updateRobuxBalanceUI() {
+    const balanceText = robuxBalanceText();
+    if (els.cartBalance) els.cartBalance.textContent = balanceText;
+    if (els.buyBalance) els.buyBalance.textContent = balanceText;
+    if (els.cartRemaining) {
+      const total = cart.reduce((sum, entry) => sum + (Number(entry.price) || 0), 0);
+      els.cartRemaining.textContent = cartPricesLoading && cart.length ? '…' : remainingBalanceText(total);
+    }
+    if (els.buyRemaining) {
+      const price = pendingBuy && pendingBuy.item ? (Number(pendingBuy.item.price) || 0) : 0;
+      els.buyRemaining.textContent = remainingBalanceText(price);
+    }
+  }
+
+  async function refreshRobuxBalance() {
+    if (!user) {
+      robuxBalance = null;
+      updateRobuxBalanceUI();
+      return;
+    }
+    const seq = ++robuxBalanceSeq;
+    robuxBalanceLoading = true;
+    updateRobuxBalanceUI();
+    let res = null;
+    try {
+      res = await send({ type: 'robuxBalance', userId: user.id });
+    } catch (e) {}
+    if (seq !== robuxBalanceSeq) return;
+    robuxBalanceLoading = false;
+    if (res && res.ok && Number.isFinite(Number(res.robux))) {
+      robuxBalance = Number(res.robux);
+    }
+    updateRobuxBalanceUI();
+  }
+
+  function closeCartModal() {
+    if (els.cartModal) els.cartModal.hidden = true;
+  }
+
+  function applyCartPriceDetails(detailsMap) {
+    if (!user || !detailsMap) return;
+    const state = readOfficialCartState(user.id);
+    let changed = false;
+    for (const raw of state.items) {
+      const kind = /^bundle$/i.test(String(raw.itemType || '')) ? 'bundle' : 'asset';
+      const id = Number(raw.itemId != null ? raw.itemId : raw.id);
+      if (!id) continue;
+      const detail = detailsMap[kind + ':' + id];
+      if (!detail) continue;
+      const existing = (state.itemDetails && state.itemDetails[id]) || {};
+      const merged = Object.assign({}, existing, {
+        id,
+        itemType: kind === 'bundle' ? 'Bundle' : 'Asset',
+        name: detail.name || raw.itemName || existing.name || '',
+        price: detail.price != null ? Number(detail.price) : existing.price,
+        lowestPrice: detail.lowestPrice != null ? Number(detail.lowestPrice) : (detail.price != null ? Number(detail.price) : existing.lowestPrice),
+        lowestResalePrice: detail.lowestResalePrice != null ? Number(detail.lowestResalePrice) : (existing.lowestResalePrice || 0),
+        priceStatus: detail.priceStatus || '',
+        creatorName: detail.creatorName || existing.creatorName || '',
+        isOffSale: detail.isOffSale === true,
+        hasResellers: detail.hasResellers === true,
+        itemRestrictions: Array.isArray(detail.itemRestrictions) ? detail.itemRestrictions.slice() : (existing.itemRestrictions || []),
+        collectibleItemId: detail.collectibleItemId || raw.collectibleItemId || existing.collectibleItemId || null,
+        totalQuantity: detail.totalQuantity != null ? Number(detail.totalQuantity) : (Number(existing.totalQuantity) || 0),
+        unitsAvailableForConsumption: detail.unitsAvailableForConsumption != null ? Number(detail.unitsAvailableForConsumption) : (Number(existing.unitsAvailableForConsumption) || 0)
+      });
+      if (detail.quantityLimitPerUser != null) merged.quantityLimitPerUser = Number(detail.quantityLimitPerUser);
+      else delete merged.quantityLimitPerUser;
+      if (detail.assetType != null && detail.assetType !== '') merged.assetType = detail.assetType;
+      if (detail.bundleType != null && detail.bundleType !== '') merged.bundleType = detail.bundleType;
+      state.itemDetails[id] = merged;
+      if (detail.name) raw.itemName = detail.name;
+      changed = true;
+    }
+    if (!changed) return;
+    writeOfficialCartState(state, user.id);
+    cart = officialItemsToEntries(state);
+  }
+
+  async function refreshCartPrices() {
+    if (!user || !cart.length) return;
+    const seq = ++cartPriceSeq;
+    const items = cart.map((entry) => ({ id: Number(entry.id), kind: entry.kind === 'bundle' ? 'bundle' : 'asset' }));
+    cartPricesLoading = true;
+    if (els.cartModal && !els.cartModal.hidden) renderCartModal();
+    let res;
+    try {
+      res = await send({ type: 'cartItemDetails', items });
+    } catch (e) {
+      res = null;
+    }
+    if (seq !== cartPriceSeq) return;
+    cartPricesLoading = false;
+    if (res && res.ok && res.items) applyCartPriceDetails(res.items);
+    updateCartUI();
+  }
+
+  function renderCartModal() {
+    if (!els.cartModal) return;
+    els.cartTitle.textContent = t('cart');
+    els.cartTotalLabel.textContent = t('cartTotal');
+    if (els.cartBalanceLabel) els.cartBalanceLabel.textContent = t('balanceLabel');
+    if (els.cartRemainingLabel) els.cartRemainingLabel.textContent = t('remainingLabel');
+    updateRobuxBalanceUI();
+    els.cartTotal.textContent = cartPricesLoading && cart.length ? t('refreshingPrices') : 'R$ 0';
+    els.cartBuyAll.textContent = cartBuying ? t('buying') : (cartPricesLoading && cart.length ? t('refreshingPrices') : t('cartBuyAll'));
+    els.cartBuyAll.disabled = cartBuying || cartPricesLoading || !cart.length;
+    els.cartList.innerHTML = '';
+    if (!cart.length) {
+      const empty = document.createElement('div');
+      empty.className = 'acsh-cart-empty';
+      empty.textContent = t('cartEmpty');
+      els.cartList.appendChild(empty);
+      return;
+    }
+    let total = 0;
+    for (const item of cart) {
+      total += Number(item.price) || 0;
+      const row = document.createElement('div');
+      row.className = 'acsh-cart-item';
+      const thumb = document.createElement('div');
+      thumb.className = 'acsh-cart-thumb' + (isAlphaThumb(item) ? ' is-alpha' : '');
+      const thumbKey = cardThumbKey(item);
+      if (thumbCache.has(thumbKey)) thumb.classList.add('has-image');
+      const fallback = document.createElement('span');
+      fallback.className = 'acsh-thumb-fallback';
+      fallback.innerHTML = icon(cardTypeIcon(item));
+      const img = document.createElement('img');
+      img.alt = '';
+      img.draggable = false;
+      img.setAttribute('data-acsh-thumb', thumbKey);
+      if (thumbCache.has(thumbKey)) img.setAttribute('src', thumbCache.get(thumbKey));
+      img.addEventListener('load', () => applyImageState(img));
+      thumb.appendChild(fallback);
+      thumb.appendChild(img);
+      const info = document.createElement('div');
+      info.className = 'acsh-cart-info';
+      const name = document.createElement('div');
+      name.className = 'acsh-cart-name';
+      name.textContent = item.name || ('#' + item.id);
+      const meta = document.createElement('div');
+      meta.className = 'acsh-cart-meta';
+      const price = document.createElement('span');
+      price.className = 'acsh-cart-price';
+      const priceText = priceLabel(item);
+      price.textContent = priceText || ('R$ ' + (Number(item.price) || 0).toLocaleString());
+      meta.appendChild(price);
+      info.appendChild(name);
+      info.appendChild(meta);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'acsh-icon-btn acsh-cart-remove';
+      remove.innerHTML = icon('trash');
+      remove.title = t('removeFromCart');
+      remove.setAttribute('aria-label', t('removeFromCart'));
+      remove.addEventListener('click', () => {
+        removeCartByKey(item.key);
+      });
+      row.appendChild(thumb);
+      row.appendChild(info);
+      row.appendChild(remove);
+      els.cartList.appendChild(row);
+    }
+    ensureThumbs(cart);
+    els.cartTotal.textContent = cartPricesLoading ? t('refreshingPrices') : ('R$ ' + total.toLocaleString());
+  }
+
+  function markItemOwned(item, repeatable) {
+    if (!item) return;
+    const key = cartKeyOf(item);
+    removeCartByKey(key);
+    if (repeatable === true || isRepeatableItem(item)) {
+      item.repeatable = true;
+      for (const entry of gridState.items) {
+        if (cartKeyOf(entry) === key) entry.repeatable = true;
+      }
+      return;
+    }
+    cacheOwnedKey(key);
+    for (const entry of gridState.items) {
+      if (cartKeyOf(entry) === key) entry.owned = true;
+    }
+    for (const cached of viewCache.values()) {
+      if (!cached || !Array.isArray(cached.items)) continue;
+      for (const entry of cached.items) {
+        if (cartKeyOf(entry) === key) entry.owned = true;
+      }
+    }
+    if (!app) return;
+    app.querySelectorAll('.acsh-card').forEach((card) => {
+      const index = Number(card.dataset.index);
+      const gridItem = gridState.items[index];
+      if (!gridItem || cartKeyOf(gridItem) !== key) return;
+      const price = card.querySelector('.acsh-card-price');
+      if (price) {
+        price.textContent = t('ownedTag');
+        price.classList.remove('is-empty');
+        price.classList.add('is-owned');
+      }
+      const actions = card.querySelector('.acsh-card-actions');
+      if (actions) actions.remove();
+    });
+  }
+
+  async function purchaseCatalogItem(item) {
+    if (!user) return { ok: false, error: t('errNotLogged') };
+    if (!item) return { ok: false, error: t('errFailed') };
+    return send({
+      type: 'purchaseCatalogItem',
+      kind: isBundleCard(item) ? 'bundle' : 'asset',
+      id: Number(item.id),
+      userId: user.id,
+      expectedPrice: Number(item.price) || 0,
+      repeatable: isRepeatableItem(item)
+    });
+  }
+
+  function openBuyModal(item, btn) {
+    if (!item || !els.buyModal) return;
+    if (purchaseBusy) {
+      showToast('info', t('statusProcessing'));
+      return;
+    }
+    pendingBuy = { item, btn };
+    els.buyTitle.textContent = t('confirmBuyTitle');
+    els.buyDesc.textContent = t('confirmBuyDesc');
+    els.buyName.textContent = item.name || ('#' + item.id);
+    els.buyIdLabel.textContent = t('productIdLabel');
+    els.buyId.textContent = String(item.id);
+    els.buyPriceLabel.textContent = t('priceLabel');
+    els.buyPrice.textContent = priceLabel(item) || ('R$ ' + (Number(item.price) || 0).toLocaleString());
+    if (els.buyBalanceLabel) els.buyBalanceLabel.textContent = t('balanceLabel');
+    if (els.buyRemainingLabel) els.buyRemainingLabel.textContent = t('remainingLabel');
+    updateRobuxBalanceUI();
+    els.buyCancel.textContent = t('cancel');
+    els.buyConfirm.textContent = t('confirmBuy');
+    els.buyConfirm.disabled = false;
+    els.buyModal.hidden = false;
+    refreshRobuxBalance();
+  }
+
+  function closeBuyModal() {
+    if (els.buyModal) els.buyModal.hidden = true;
+    pendingBuy = null;
+  }
+
+  async function confirmBuyModal() {
+    if (!pendingBuy) return;
+    const ctx = pendingBuy;
+    pendingBuy = null;
+    if (els.buyModal) els.buyModal.hidden = true;
+    await performBuy(ctx.item, ctx.btn);
+  }
+
+  async function performBuy(item, btn) {
+    if (purchaseBusy) {
+      showToast('info', t('statusProcessing'));
+      return;
+    }
+    purchaseBusy = true;
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = t('buying');
+    }
+    let res;
+    try {
+      res = await purchaseCatalogItem(item);
+    } catch (e) {
+      res = { ok: false, error: (e && e.message) || t('errFailed') };
+    }
+    purchaseBusy = false;
+    if (btn && btn.isConnected) {
+      btn.disabled = false;
+      btn.textContent = t('buy');
+    }
+    if (res && res.ok) {
+      markItemOwned(item, res.repeatable === true);
+      showToast('success', t('purchaseSuccess', { name: item.name || ('#' + item.id) }));
+      refreshRobuxBalance();
+    } else if (res && res.alreadyOwned) {
+      markItemOwned(item, false);
+      showToast('info', res.error || t('ownedTag'));
+    } else {
+      toastError((res && res.error) || t('errFailed'));
+    }
+  }
+
+  function buyFromCard(item, btn) {
+    openBuyModal(item, btn);
+  }
+
+  async function purchaseCartAll() {
+    if (cartBuying || !cart.length) return;
+    if (!user) {
+      toastError(t('errNotLogged'));
+      return;
+    }
+    cartBuying = true;
+    renderCartModal();
+    let bought = 0;
+    const errors = [];
+    for (const entry of cart.slice()) {
+      if (!cart.some((item) => item.key === entry.key)) continue;
+      let res;
+      try {
+        res = await purchaseCatalogItem(entry);
+      } catch (e) {
+        res = { ok: false, error: (e && e.message) || t('errFailed') };
+      }
+      if (res && res.ok) {
+        bought += 1;
+        removeCartByKey(entry.key, false);
+        markItemOwned(entry, res.repeatable === true);
+      } else if (res && res.alreadyOwned) {
+        errors.push((entry.name || ('#' + entry.id)) + '：' + (res.error || t('ownedTag')));
+        removeCartByKey(entry.key, false);
+        markItemOwned(entry, false);
+      } else {
+        errors.push((entry.name || ('#' + entry.id)) + '：' + ((res && res.error) || t('errFailed')));
+      }
+    }
+    cartBuying = false;
+    updateCartUI();
+    if (els.cartModal && !els.cartModal.hidden) renderCartModal();
+    if (bought) {
+      showToast('success', t('cartPurchased', { n: bought }));
+      refreshRobuxBalance();
+    }
+    if (errors.length) showToast('error', errors.join('；'));
   }
 
   function computePools(list) {
@@ -1346,8 +2121,13 @@
     return cached ? cached.map((asset) => Object.assign({}, asset, { meta: asset.meta || null })) : [];
   }
 
+  function isCatalogNonEquippable(item) {
+    return view.source === 'catalog' && Boolean(item);
+  }
+
   function isCardWorn(item) {
     if (!item) return false;
+    if (isCatalogNonEquippable(item)) return false;
     if (item.kind === 'asset') {
       if (isEmoteAsset(item.assetType || item.type || '', item.assetTypeId != null ? item.assetTypeId : item.typeId)) {
         return avatar.emotes.some((entry) => Number(entry.assetId) === Number(item.id));
@@ -1356,6 +2136,9 @@
     }
     const assets = cardAssetsOf(item);
     if (assets.length) return assets.every((asset) => avatar.ids.has(Number(asset.id)));
+    if (Array.isArray(item.assetIds) && item.assetIds.length) {
+      return item.assetIds.every((id) => avatar.ids.has(Number(id)));
+    }
     return false;
   }
 
@@ -1476,52 +2259,9 @@
       || !sameEmotes(avatar.emotes, avatar.savedEmotes);
   }
 
-  function trimHistory(stack) {
-    while (stack.length > 40) stack.shift();
-  }
-
-  function currentSnapshot() {
-    return {
-      assets: cloneAssets(avatar.assets),
-      avatarType: avatar.avatarType,
-      bodyColors: cloneBodyColors(avatar.bodyColors),
-      scales: cloneScales(avatar.scales),
-      emotes: cloneEmotes(avatar.emotes)
-    };
-  }
-
-  function cloneSnapshot(snapshot) {
-    const source = snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot)
-      ? snapshot
-      : { assets: snapshot, avatarType: avatar.avatarType };
-    return {
-      assets: cloneAssets(source.assets || []),
-      avatarType: normalizeAvatarType(source.avatarType),
-      bodyColors: cloneBodyColors(source.bodyColors || avatar.bodyColors),
-      scales: cloneScales(source.scales || avatar.scales),
-      emotes: cloneEmotes(source.emotes || avatar.emotes)
-    };
-  }
-
-  function pushUndoSnapshot(snapshot) {
-    avatar.undoStack.push(cloneSnapshot(snapshot || currentSnapshot()));
-    trimHistory(avatar.undoStack);
-    avatar.redoStack = [];
-  }
-
-  function restoreDraft(snapshot) {
-    const next = cloneSnapshot(snapshot);
-    avatar.assets = next.assets;
-    avatar.avatarType = next.avatarType;
-    avatar.bodyColors = next.bodyColors;
-    avatar.scales = next.scales;
-    avatar.emotes = next.emotes;
-    scaleDragSnapshot = null;
-    syncAvatarIds();
-    renderAvatarDependent();
-    updateTypeToggle();
-    updateEditBar();
-    schedulePreviewRender();
+  function setPreviewStatus(visible) {
+    if (!els.previewStatus) return;
+    els.previewStatus.hidden = !visible;
   }
 
   function updateTypeToggle() {
@@ -1533,55 +2273,18 @@
     }
   }
 
-  function updateEditBar() {
-    if (!els.editBar) return;
-    const dirty = hasDraftChanges();
-    const locked = busy || avatar.saving;
-    if (els.undoBtn) els.undoBtn.disabled = locked || !avatar.undoStack.length;
-    if (els.redoBtn) els.redoBtn.disabled = locked || !avatar.redoStack.length;
-    if (els.resetBtn) els.resetBtn.disabled = locked || !dirty;
-    if (els.saveBtn) els.saveBtn.disabled = locked || !dirty;
-    els.editBar.classList.toggle('is-dirty', dirty);
-    els.editBar.classList.toggle('is-saving', Boolean(avatar.saving));
-    if (els.previewSub) {
-      els.previewSub.textContent = dirty ? t('previewDraftSub') : t('previewSub');
-    }
-  }
+  let autoSaveTimer = 0;
 
-  function undoDraft() {
-    if (busy || avatar.saving || !avatar.undoStack.length) return;
-    avatar.redoStack.push(currentSnapshot());
-    trimHistory(avatar.redoStack);
-    const prev = avatar.undoStack.pop();
-    restoreDraft(prev);
-    showToast('info', t('statusUndone'));
-  }
-
-  function redoDraft() {
-    if (busy || avatar.saving || !avatar.redoStack.length) return;
-    avatar.undoStack.push(currentSnapshot());
-    trimHistory(avatar.undoStack);
-    const next = avatar.redoStack.pop();
-    restoreDraft(next);
-    showToast('info', t('statusRedone'));
-  }
-
-  function resetDraft() {
-    if (busy || avatar.saving || !hasDraftChanges()) return;
-    pushUndoSnapshot();
-    restoreDraft({
-      assets: avatar.savedAssets,
-      avatarType: avatar.savedAvatarType,
-      bodyColors: avatar.savedBodyColors,
-      scales: avatar.savedScales,
-      emotes: avatar.savedEmotes
-    });
-    showToast('info', t('statusReset'));
+  function scheduleAutoSave(delay) {
+    clearTimeout(autoSaveTimer);
+    autoSaveTimer = setTimeout(() => {
+      autoSaveTimer = 0;
+      runAutoSave();
+    }, delay == null ? 180 : delay);
   }
 
   function mutateDraft(mutator, options) {
     const patch = typeof options === 'string' ? { avatarType: options } : (options || {});
-    const before = currentSnapshot();
     const working = cloneAssets(avatar.assets);
     const next = mutator ? mutator(working) : working;
     if (!Array.isArray(next)) return false;
@@ -1595,30 +2298,25 @@
       && sameScales(targetScales, avatar.scales)
       && sameEmotes(targetEmotes, avatar.emotes);
     if (unchanged) return false;
-    avatar.undoStack.push(before);
-    trimHistory(avatar.undoStack);
-    avatar.redoStack = [];
     avatar.assets = cloneAssets(next);
     avatar.avatarType = targetType;
     avatar.bodyColors = targetColors;
     avatar.scales = targetScales;
     avatar.emotes = targetEmotes;
-    scaleDragSnapshot = null;
     syncAvatarIds();
     renderAvatarDependent();
     updateTypeToggle();
-    updateEditBar();
-    schedulePreviewRender();
+    scheduleAutoSave();
     return true;
   }
 
   function setDraftAvatarType(value) {
-    if (busy || avatar.saving) return;
+    if (busy) return;
     mutateDraft((list) => list, normalizeAvatarType(value));
   }
 
   function setDraftSkinColor(hex) {
-    if (busy || avatar.saving) return;
+    if (busy) return;
     const color = normalizeHexColor(hex, '');
     if (!color) return;
     const next = cloneBodyColors(avatar.bodyColors);
@@ -1629,18 +2327,11 @@
   }
 
   function setDraftScalesLive(next) {
-    if (busy || avatar.saving) return;
+    if (busy) return;
     const normalized = normalizeScales(next);
     if (sameScales(normalized, avatar.scales)) return;
-    if (!scaleDragSnapshot) {
-      scaleDragSnapshot = currentSnapshot();
-      avatar.undoStack.push(cloneSnapshot(scaleDragSnapshot));
-      trimHistory(avatar.undoStack);
-      avatar.redoStack = [];
-    }
     avatar.scales = normalized;
-    updateEditBar();
-    schedulePreviewRender();
+    scheduleAutoSave();
   }
 
   function buildSavePayload() {
@@ -1673,6 +2364,7 @@
   function ensureThumbs(items) {
     const assetIds = [];
     const bundleIds = [];
+    const outfitIds = [];
     const keys = new Set();
     for (const item of items || []) {
       if (!item || !item.id) continue;
@@ -1681,17 +2373,37 @@
       keys.add(key);
       pendingThumbKeys.add(key);
       if (key.startsWith('a')) assetIds.push(Number(item.id));
+      else if (key.startsWith('o')) outfitIds.push(Number(item.id));
       else bundleIds.push(Number(item.id));
     }
-    if (!assetIds.length && !bundleIds.length) return thumbBatch;
-    thumbBatch = send({ type: 'thumbnails', assetIds, bundleIds }).then((res) => {
+    if (!assetIds.length && !bundleIds.length && !outfitIds.length) return thumbBatch;
+    thumbBatch = send({ type: 'thumbnails', assetIds, bundleIds, outfitIds }).then((res) => {
       for (const key of keys) pendingThumbKeys.delete(key);
       if (res && res.ok && res.thumbs) {
         for (const key of Object.keys(res.thumbs)) {
-          if (res.thumbs[key]) thumbCache.set(key, res.thumbs[key]);
+          if (res.thumbs[key]) {
+            thumbCache.set(key, res.thumbs[key]);
+            thumbRetryCounts.delete(key);
+          }
         }
       }
       applyThumbsToDom();
+      const retryItems = (items || []).filter((item) => {
+        if (!item || !item.id) return false;
+        const key = cardThumbKey(item);
+        if (!keys.has(key) || thumbCache.has(key)) return false;
+        const tries = thumbRetryCounts.get(key) || 0;
+        if (tries >= 3) return false;
+        thumbRetryCounts.set(key, tries + 1);
+        return true;
+      });
+      if (retryItems.length) {
+        const timer = setTimeout(() => {
+          thumbRetryTimers.delete(timer);
+          ensureThumbs(retryItems);
+        }, 1400);
+        thumbRetryTimers.add(timer);
+      }
     });
     return thumbBatch;
   }
@@ -1700,9 +2412,11 @@
     if (!app) return;
     app.querySelectorAll('img[data-acsh-thumb]').forEach((img) => {
       const key = img.getAttribute('data-acsh-thumb');
-      if (!key) return;
-      if (!img.getAttribute('src') && thumbCache.has(key)) {
-        img.setAttribute('src', thumbCache.get(key));
+      if (!key || !thumbCache.has(key)) return;
+      const url = thumbCache.get(key);
+      if (url && img.getAttribute('src') !== url) {
+        img.classList.remove('is-loaded', 'is-failed');
+        img.setAttribute('src', url);
       }
     });
   }
@@ -1710,7 +2424,7 @@
   function applyImageState(img) {
     if (!img) return;
     img.classList.add('is-loaded');
-    const parent = img.closest('.acsh-thumb');
+    const parent = img.closest('.acsh-thumb, .acsh-cart-thumb');
     if (parent) parent.classList.add('has-image');
   }
 
@@ -1771,7 +2485,16 @@
         <div class="acsh-top-actions">
           <button class="acsh-top-btn" id="acsh-batch-btn" type="button">${icon('layers')}<span id="acsh-batch-btn-text"></span></button>
           <div class="acsh-user" id="acsh-user">
-            <span class="acsh-user-name" id="acsh-user-name"></span>
+            <button class="acsh-user-btn" id="acsh-user-btn" type="button" aria-haspopup="menu" aria-expanded="false">
+              <span class="acsh-user-name" id="acsh-user-name"></span>
+              <span class="acsh-user-caret">${icon('chevronDown')}</span>
+            </button>
+            <div class="acsh-account-menu" id="acsh-account-menu" role="menu" hidden>
+              <div class="acsh-account-label" id="acsh-account-label"></div>
+              <div class="acsh-account-list" id="acsh-account-list"></div>
+              <div class="acsh-account-sep"></div>
+              <button class="acsh-account-item acsh-account-add" id="acsh-account-add" type="button" role="menuitem">${icon('plus')}<span id="acsh-account-add-text"></span></button>
+            </div>
           </div>
           <a class="acsh-exit" href="https://www.roblox.com/home" id="acsh-exit">${icon('arrow')}<span id="acsh-exit-text"></span></a>
         </div>
@@ -1820,7 +2543,7 @@
             <div class="acsh-panel-head">
               <div>
                 <h2 id="acsh-preview-title"></h2>
-                <p id="acsh-preview-sub"></p>
+                <p id="acsh-preview-status" hidden></p>
               </div>
               <div class="acsh-preview-tools">
                 <div class="acsh-view-toggle" id="acsh-view-toggle">
@@ -1835,13 +2558,6 @@
               <img id="acsh-avatar-img" alt="" draggable="false">
               <canvas id="acsh-avatar-canvas"></canvas>
               <div class="acsh-stage-loading" id="acsh-stage-loading"><span class="acsh-spinner"></span></div>
-            </div>
-            <p class="acsh-preview-note" id="acsh-preview-note"></p>
-            <div class="acsh-edit-bar" id="acsh-edit-bar">
-              <button class="acsh-edit-btn" id="acsh-undo-btn" type="button">${icon('undo')}<span></span></button>
-              <button class="acsh-edit-btn" id="acsh-redo-btn" type="button">${icon('redo')}<span></span></button>
-              <button class="acsh-edit-btn" id="acsh-reset-btn" type="button">${icon('reset')}<span></span></button>
-              <button class="acsh-edit-btn acsh-edit-save" id="acsh-save-btn" type="button">${icon('save')}<span></span></button>
             </div>
           </section>
           <section class="acsh-panel acsh-worn-panel">
@@ -1895,6 +2611,47 @@
             <button class="acsh-btn acsh-btn-primary" id="acsh-adjust-apply" type="button"></button>
           </div>
         </div>
+      </div>
+      <div class="acsh-modal acsh-cart-modal" id="acsh-cart-modal" hidden>
+        <div class="acsh-modal-card" role="dialog" aria-modal="true">
+          <div class="acsh-modal-head">
+            <h2 id="acsh-cart-title"></h2>
+            <button class="acsh-icon-btn" id="acsh-cart-close" type="button">${icon('x')}</button>
+          </div>
+          <div class="acsh-cart-list" id="acsh-cart-list"></div>
+          <div class="acsh-cart-foot">
+            <div class="acsh-cart-summary">
+              <div class="acsh-cart-total"><span id="acsh-cart-total-label"></span><strong id="acsh-cart-total"></strong></div>
+              <div class="acsh-cart-balance"><span id="acsh-cart-balance-label"></span><strong id="acsh-cart-balance"></strong></div>
+              <div class="acsh-cart-remaining"><span id="acsh-cart-remaining-label"></span><strong id="acsh-cart-remaining"></strong></div>
+            </div>
+            <button class="acsh-btn acsh-btn-primary" id="acsh-cart-buy-all" type="button"></button>
+          </div>
+        </div>
+      </div>
+      <div class="acsh-modal acsh-buy-modal" id="acsh-buy-modal" hidden>
+        <div class="acsh-modal-card" role="dialog" aria-modal="true">
+          <div class="acsh-modal-head">
+            <h2 id="acsh-buy-title"></h2>
+            <button class="acsh-icon-btn" id="acsh-buy-close" type="button">${icon('x')}</button>
+          </div>
+          <p class="acsh-modal-desc" id="acsh-buy-desc"></p>
+          <div class="acsh-buy-summary">
+            <div class="acsh-buy-name" id="acsh-buy-name"></div>
+            <div class="acsh-buy-row"><span id="acsh-buy-id-label"></span><strong id="acsh-buy-id"></strong></div>
+            <div class="acsh-buy-row"><span id="acsh-buy-price-label"></span><strong id="acsh-buy-price"></strong></div>
+          </div>
+          <div class="acsh-modal-actions acsh-buy-actions">
+            <div class="acsh-buy-current">
+              <div class="acsh-buy-current-row"><span id="acsh-buy-balance-label"></span><strong id="acsh-buy-balance"></strong></div>
+              <div class="acsh-buy-current-row"><span id="acsh-buy-remaining-label"></span><strong id="acsh-buy-remaining"></strong></div>
+            </div>
+            <div class="acsh-buy-buttons">
+              <button class="acsh-btn acsh-btn-ghost" id="acsh-buy-cancel" type="button"></button>
+              <button class="acsh-btn acsh-btn-primary" id="acsh-buy-confirm" type="button"></button>
+            </div>
+          </div>
+        </div>
       </div>`;
     document.body.appendChild(app);
     document.documentElement.classList.add('acsh-page-active');
@@ -1907,6 +2664,12 @@
       poolClo: app.querySelector('#acsh-pool-clo'),
       batchBtnText: app.querySelector('#acsh-batch-btn-text'),
       userName: app.querySelector('#acsh-user-name'),
+      userBtn: app.querySelector('#acsh-user-btn'),
+      accountMenu: app.querySelector('#acsh-account-menu'),
+      accountLabel: app.querySelector('#acsh-account-label'),
+      accountList: app.querySelector('#acsh-account-list'),
+      accountAdd: app.querySelector('#acsh-account-add'),
+      accountAddText: app.querySelector('#acsh-account-add-text'),
       exitText: app.querySelector('#acsh-exit-text'),
       avatarPageBtn: app.querySelector('#acsh-avatar-page-btn'),
       avatarPageLabel: app.querySelector('#acsh-avatar-page-label'),
@@ -1929,7 +2692,7 @@
       grid: app.querySelector('#acsh-grid'),
       gridFoot: app.querySelector('#acsh-grid-foot'),
       previewTitle: app.querySelector('#acsh-preview-title'),
-      previewSub: app.querySelector('#acsh-preview-sub'),
+      previewStatus: app.querySelector('#acsh-preview-status'),
       previewTools: app.querySelector('.acsh-preview-tools'),
       viewToggle: app.querySelector('#acsh-view-toggle'),
       view3d: app.querySelector('#acsh-view-3d'),
@@ -1940,12 +2703,6 @@
       avatarImg: app.querySelector('#acsh-avatar-img'),
       avatarCanvas: app.querySelector('#acsh-avatar-canvas'),
       stageLoading: app.querySelector('#acsh-stage-loading'),
-      previewNote: app.querySelector('#acsh-preview-note'),
-      editBar: app.querySelector('#acsh-edit-bar'),
-      undoBtn: app.querySelector('#acsh-undo-btn'),
-      redoBtn: app.querySelector('#acsh-redo-btn'),
-      resetBtn: app.querySelector('#acsh-reset-btn'),
-      saveBtn: app.querySelector('#acsh-save-btn'),
       wornTitle: app.querySelector('#acsh-worn-title'),
       wornCount: app.querySelector('#acsh-worn-count'),
       wornList: app.querySelector('#acsh-worn-list'),
@@ -1965,6 +2722,32 @@
       adjustReset: app.querySelector('#acsh-adjust-reset'),
       adjustCancel: app.querySelector('#acsh-adjust-cancel'),
       adjustApply: app.querySelector('#acsh-adjust-apply'),
+      cartModal: app.querySelector('#acsh-cart-modal'),
+      cartTitle: app.querySelector('#acsh-cart-title'),
+      cartClose: app.querySelector('#acsh-cart-close'),
+      cartList: app.querySelector('#acsh-cart-list'),
+      cartBalanceLabel: app.querySelector('#acsh-cart-balance-label'),
+      cartBalance: app.querySelector('#acsh-cart-balance'),
+      cartRemainingLabel: app.querySelector('#acsh-cart-remaining-label'),
+      cartRemaining: app.querySelector('#acsh-cart-remaining'),
+      cartTotalLabel: app.querySelector('#acsh-cart-total-label'),
+      cartTotal: app.querySelector('#acsh-cart-total'),
+      cartBuyAll: app.querySelector('#acsh-cart-buy-all'),
+      buyModal: app.querySelector('#acsh-buy-modal'),
+      buyTitle: app.querySelector('#acsh-buy-title'),
+      buyDesc: app.querySelector('#acsh-buy-desc'),
+      buyName: app.querySelector('#acsh-buy-name'),
+      buyIdLabel: app.querySelector('#acsh-buy-id-label'),
+      buyId: app.querySelector('#acsh-buy-id'),
+      buyPriceLabel: app.querySelector('#acsh-buy-price-label'),
+      buyPrice: app.querySelector('#acsh-buy-price'),
+      buyRemainingLabel: app.querySelector('#acsh-buy-remaining-label'),
+      buyRemaining: app.querySelector('#acsh-buy-remaining'),
+      buyBalanceLabel: app.querySelector('#acsh-buy-balance-label'),
+      buyBalance: app.querySelector('#acsh-buy-balance'),
+      buyClose: app.querySelector('#acsh-buy-close'),
+      buyCancel: app.querySelector('#acsh-buy-cancel'),
+      buyConfirm: app.querySelector('#acsh-buy-confirm'),
       outfitPop: app.querySelector('#acsh-outfit-pop'),
       outfitPopMenu: app.querySelector('.acsh-outfit-pop-menu'),
       outfitPopForm: app.querySelector('.acsh-outfit-pop-form'),
@@ -1985,14 +2768,9 @@
     els.sourceCat.textContent = t('catalog');
     els.searchInput.placeholder = t('searchPlaceholder');
     els.previewTitle.textContent = t('previewTitle');
-    els.previewSub.textContent = t('previewSub');
+    els.previewStatus.textContent = t('previewSavedPending');
     els.view3d.textContent = t('preview3d');
     els.view2d.textContent = t('preview2d');
-    els.undoBtn.querySelector('span').textContent = t('undo');
-    els.redoBtn.querySelector('span').textContent = t('redo');
-    els.resetBtn.querySelector('span').textContent = t('reset');
-    els.saveBtn.querySelector('span').textContent = t('save');
-    els.previewNote.textContent = t('previewNote');
     els.wornTitle.textContent = t('wornTitle');
     els.modalTitle.textContent = t('batchTitle');
     els.modalDesc.textContent = t('batchDesc');
@@ -2012,10 +2790,11 @@
     if (els.outfitPopCancel) els.outfitPopCancel.textContent = t('cancel');
     if (els.outfitPopSave) els.outfitPopSave.textContent = t('outfitSaveBtn');
     els.userName.textContent = user ? (user.displayName || user.name) : t('userFallback');
+    if (els.accountAddText) els.accountAddText.textContent = t('addAccount');
+    if (els.accountLabel) els.accountLabel.textContent = t('switchAccount');
     document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
     updateViewToggle();
     updateTypeToggle();
-    updateEditBar();
   }
 
   function renderSortOptions() {
@@ -2038,8 +2817,20 @@
 
   function renderNav() {
     els.nav.innerHTML = '';
+    if (view.source === 'catalog') {
+      const cartBtn = document.createElement('button');
+      cartBtn.type = 'button';
+      cartBtn.id = 'acsh-nav-cart';
+      cartBtn.className = 'acsh-nav-item acsh-nav-direct acsh-nav-cart';
+      cartBtn.innerHTML = `${icon('cart')}<span class="acsh-cart-label"></span><span class="acsh-cart-badge" id="acsh-cart-badge" hidden></span>`;
+      cartBtn.querySelector('.acsh-cart-label').textContent = t('cart');
+      const badge = cartBtn.querySelector('.acsh-cart-badge');
+      badge.textContent = String(cart.length);
+      badge.hidden = !cart.length;
+      els.nav.appendChild(cartBtn);
+    }
     for (const group of GROUPS) {
-      const entries = group.entries.filter((entry) => !(entry.inventoryOnly && view.source === 'catalog'));
+      const entries = group.entries.filter((entry) => !(entry.inventoryOnly && view.source === 'catalog') && !(entry.catalogOnly && view.source === 'inventory'));
       if (!entries.length) continue;
       if (group.direct) {
         const entry = entries[0];
@@ -2088,6 +2879,7 @@
 
   function updateSourceUI() {
     const isInv = view.source === 'inventory';
+    if (els.source) els.source.hidden = false;
     if (els.sourceInv) els.sourceInv.classList.toggle('is-active', isInv);
     if (els.sourceCat) els.sourceCat.classList.toggle('is-active', !isInv);
     if (els.sortWrap) els.sortWrap.hidden = isInv;
@@ -2116,6 +2908,137 @@
   function updateUserChip() {
     if (!els.userName) return;
     els.userName.textContent = user ? (user.displayName || user.name) : t('userFallback');
+  }
+
+  function readAccountBlob() {
+    try {
+      const raw = localStorage.getItem('RBXASBlob');
+      if (!raw) return '';
+      const parsed = JSON.parse(raw);
+      if (typeof parsed === 'string') return parsed;
+      if (parsed && typeof parsed.encrypted_users_data_blob === 'string') return parsed.encrypted_users_data_blob;
+      return '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function writeAccountBlob(blob) {
+    if (!blob) return;
+    try {
+      localStorage.setItem('RBXASBlob', JSON.stringify(String(blob)));
+    } catch (e) {}
+  }
+
+  function setAccountMenu(open) {
+    if (!els.accountMenu || !els.userBtn) return;
+    accountMenuOpen = !!open;
+    els.accountMenu.hidden = !accountMenuOpen;
+    els.userBtn.setAttribute('aria-expanded', accountMenuOpen ? 'true' : 'false');
+    if (accountMenuOpen) {
+      renderAccountList();
+      if (!accountListLoaded && !accountListLoading) loadAccounts();
+    }
+  }
+
+  function renderAccountList() {
+    if (!els.accountList) return;
+    els.accountList.innerHTML = '';
+    if (els.accountLabel) els.accountLabel.textContent = t('switchAccount');
+    if (accountListLoading) {
+      const loading = document.createElement('div');
+      loading.className = 'acsh-account-empty';
+      loading.textContent = t('accountLoading');
+      els.accountList.appendChild(loading);
+      return;
+    }
+    if (!accountList.length) {
+      const empty = document.createElement('div');
+      empty.className = 'acsh-account-empty';
+      empty.textContent = t('accountNoBlob');
+      els.accountList.appendChild(empty);
+      return;
+    }
+    const activeId = Number(activeAccountId) || Number(user && user.id) || 0;
+    for (const account of accountList) {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'acsh-account-item' + (account.id === activeId ? ' is-active' : '');
+      item.setAttribute('role', 'menuitem');
+      if (accountSwitchBusy) item.disabled = true;
+      const avatar = document.createElement('span');
+      avatar.className = 'acsh-account-avatar';
+      avatar.innerHTML = icon('user');
+      const text = document.createElement('span');
+      text.className = 'acsh-account-text';
+      const strong = document.createElement('strong');
+      strong.textContent = account.displayName || account.username || ('#' + account.id);
+      const em = document.createElement('em');
+      em.textContent = account.username ? '@' + account.username : String(account.id);
+      text.appendChild(strong);
+      text.appendChild(em);
+      item.appendChild(avatar);
+      item.appendChild(text);
+      if (account.id === activeId) {
+        const mark = document.createElement('span');
+        mark.className = 'acsh-account-check';
+        mark.innerHTML = icon('check');
+        item.appendChild(mark);
+      }
+      item.addEventListener('click', () => switchToAccount(account.id));
+      els.accountList.appendChild(item);
+    }
+  }
+
+  async function loadAccounts() {
+    if (accountListLoading) return;
+    accountListLoading = true;
+    renderAccountList();
+    try {
+      const res = await send({ type: 'accountsList', blob: readAccountBlob() });
+      accountListLoading = false;
+      if (!res || !res.ok) throw new Error((res && res.error) || t('accountSwitchFailed'));
+      accountList = Array.isArray(res.accounts) ? res.accounts : [];
+      activeAccountId = Number(res.activeUserId) || Number(user && user.id) || 0;
+      if (res.blob) writeAccountBlob(res.blob);
+      accountListLoaded = true;
+    } catch (e) {
+      accountListLoading = false;
+      showToast('error', (e && e.message) || t('accountSwitchFailed'));
+    }
+    if (accountMenuOpen) renderAccountList();
+  }
+
+  async function switchToAccount(id) {
+    const targetId = Number(id);
+    if (!targetId || accountSwitchBusy) return;
+    const currentId = Number(user && user.id) || 0;
+    if (targetId === currentId) {
+      setAccountMenu(false);
+      return;
+    }
+    const blob = readAccountBlob();
+    if (!blob) {
+      showToast('error', t('accountNoBlob'));
+      return;
+    }
+    accountSwitchBusy = true;
+    renderAccountList();
+    try {
+      const res = await send({ type: 'switchAccount', blob, fromUserId: currentId, toUserId: targetId });
+      if (!res || !res.ok) throw new Error((res && res.error) || t('accountSwitchFailed'));
+      if (res.blob) writeAccountBlob(res.blob);
+      location.reload();
+    } catch (e) {
+      accountSwitchBusy = false;
+      showToast('error', (e && e.message) || t('accountSwitchFailed'));
+      renderAccountList();
+    }
+  }
+
+  function openAddAccount() {
+    setAccountMenu(false);
+    window.open('https://www.roblox.com/login?switchAccount=true', '_blank', 'noopener,noreferrer');
   }
 
   function renderChips() {
@@ -2150,6 +3073,10 @@
       return;
     }
     if (view.entryId === 'emotes') {
+      if (view.source === 'catalog') {
+        els.chips.hidden = true;
+        return;
+      }
       els.chips.hidden = false;
       els.chips.className = 'acsh-chips acsh-emote-slots';
       for (let i = 0; i < MAX_EMOTES; i += 1) {
@@ -2245,8 +3172,13 @@
     const card = document.createElement('div');
     card.className = 'acsh-card';
     card.dataset.index = String(index);
-    card.setAttribute('role', 'button');
-    card.tabIndex = 0;
+    const catalogCard = view.source === 'catalog';
+    if (catalogCard) {
+      card.classList.add('is-catalog');
+    } else {
+      card.setAttribute('role', 'button');
+      card.tabIndex = 0;
+    }
     if (!isAllowedCard(item)) card.classList.add('is-unsupported');
 
     const thumb = document.createElement('div');
@@ -2262,7 +3194,7 @@
     const img = document.createElement('img');
     img.setAttribute('data-acsh-thumb', key);
     img.alt = '';
-    img.loading = 'lazy';
+    img.loading = 'eager';
     img.draggable = false;
     if (thumbCache.has(key)) img.setAttribute('src', thumbCache.get(key));
     img.addEventListener('load', () => applyImageState(img));
@@ -2300,18 +3232,33 @@
     card.appendChild(thumb);
     card.appendChild(name);
     card.appendChild(meta);
-    if (view.source === 'catalog' && !item.owned) {
-      const buy = document.createElement('a');
+    if (catalogCard && !item.owned) {
+      const actions = document.createElement('div');
+      actions.className = 'acsh-card-actions';
+      const buy = document.createElement('button');
+      buy.type = 'button';
       buy.className = 'acsh-card-buy';
       buy.setAttribute('data-buy-id', String(item.id));
-      buy.href = item.kind === 'asset'
-        ? 'https://www.roblox.com/catalog/' + item.id
-        : 'https://www.roblox.com/bundles/' + item.id;
-      buy.target = '_blank';
-      buy.rel = 'noopener noreferrer';
       buy.textContent = t('buy');
-      buy.addEventListener('click', (event) => event.stopPropagation());
-      card.appendChild(buy);
+      buy.addEventListener('click', (event) => {
+        event.stopPropagation();
+        buyFromCard(item, buy);
+      });
+      const cartBtn = document.createElement('button');
+      cartBtn.type = 'button';
+      cartBtn.className = 'acsh-card-cart' + (isInCart(item) ? ' is-in-cart' : '');
+      cartBtn.setAttribute('data-cart-key', cartKeyOf(item));
+      const cartLabel = t(isInCart(item) ? 'removeFromCart' : 'addToCart');
+      cartBtn.setAttribute('aria-label', cartLabel);
+      cartBtn.title = cartLabel;
+      cartBtn.innerHTML = icon('cart');
+      cartBtn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        toggleCart(item);
+      });
+      actions.appendChild(buy);
+      actions.appendChild(cartBtn);
+      card.appendChild(actions);
     }
     if (isCardWorn(item)) card.classList.add('is-worn');
     return card;
@@ -2358,15 +3305,20 @@
 
     if (!gridState.items.length) {
       const inventoryEmpty = view.source === 'inventory' && (view.mode === 'category' || view.mode === 'search');
+      const recentWornEmpty = view.mode === 'category' && view.entryId === 'recent-worn';
       const box = document.createElement('div');
       box.className = 'acsh-state';
       box.innerHTML = `<div class="acsh-state-icon">${icon('empty')}</div><h3></h3><p></p>`;
-      box.querySelector('h3').textContent = inventoryEmpty
-        ? t(view.mode === 'search' ? 'emptyInventorySearchTitle' : 'emptyInventoryTitle')
-        : t('emptyTitle');
-      box.querySelector('p').textContent = inventoryEmpty
-        ? t(view.mode === 'search' ? 'emptyInventorySearchBody' : 'emptyInventoryBody')
-        : t('emptyBody');
+      box.querySelector('h3').textContent = recentWornEmpty
+        ? t('wornEmptyTitle')
+        : (inventoryEmpty
+          ? t(view.mode === 'search' ? 'emptyInventorySearchTitle' : 'emptyInventoryTitle')
+          : t('emptyTitle'));
+      box.querySelector('p').textContent = recentWornEmpty
+        ? t('wornEmptyBody')
+        : (inventoryEmpty
+          ? t(view.mode === 'search' ? 'emptyInventorySearchBody' : 'emptyInventoryBody')
+          : t('emptyBody'));
       els.grid.appendChild(box);
       renderResultHeader();
       renderGridFoot();
@@ -2517,7 +3469,7 @@
         );
       };
       pad.addEventListener('pointerdown', (event) => {
-        if (avatar.avatarType !== 'R15' || busy || avatar.saving) return;
+        if (avatar.avatarType !== 'R15' || busy) return;
         if (event.pointerType === 'mouse' && event.button !== 0) return;
         dragging = true;
         pointerId = event.pointerId;
@@ -2537,9 +3489,6 @@
         if (event && event.pointerId !== undefined && event.pointerId !== pointerId) return;
         dragging = false;
         pad.classList.remove('is-dragging');
-        scaleDragSnapshot = null;
-        if (modelViewer) destroyModelViewer();
-        if (previewMode === '3d') schedulePreviewRender(true);
         try {
           if (pointerId != null) pad.releasePointerCapture(pointerId);
         } catch (e) {
@@ -2657,11 +3606,6 @@
       headRange.addEventListener('input', () => {
         const current = normalizeScales(avatar.scales);
         setDraftScalesLive(Object.assign({}, current, { head: snapScale('head', headRange.value) }));
-      });
-      headRange.addEventListener('change', () => {
-        scaleDragSnapshot = null;
-        if (modelViewer) destroyModelViewer();
-        if (previewMode === '3d') schedulePreviewRender(true);
       });
       headBlock.appendChild(headRange);
       panel.appendChild(headBlock);
@@ -2863,7 +3807,7 @@
     const img = document.createElement('img');
     img.setAttribute('data-outfit-thumb', String(item.id));
     img.alt = '';
-    img.loading = 'lazy';
+    img.loading = 'eager';
     img.draggable = false;
     if (outfitThumbCache.has(item.id)) img.setAttribute('src', outfitThumbCache.get(item.id));
     img.addEventListener('load', () => {
@@ -3142,6 +4086,12 @@
         };
       }
     }
+    const scaleBase = ADJUST_DEFAULTS.scale;
+    const uniformMin = Math.max(...['X', 'Y', 'Z'].map((axis) => bounds.scale[axis].min));
+    const uniformMax = Math.min(...['X', 'Y', 'Z'].map((axis) => bounds.scale[axis].max));
+    bounds.scale.uniform = uniformMin <= uniformMax
+      ? { min: uniformMin, max: uniformMax }
+      : { min: scaleBase.min, max: scaleBase.max };
     return bounds;
   }
 
@@ -3308,14 +4258,23 @@
 
   let previewBgReq = 0;
   let mountedPreviewKey = '';
-  let mountedAvatarType = '';
-  let mountedScaleSig = '';
-  let mountedBodySig = '';
+  let previewNoticeText = '';
+  let previewNoticeAt = 0;
+
+  function notifyPreviewError(message) {
+    const text = message ? String(message) : t('errFailed');
+    const now = Date.now();
+    if (text === previewNoticeText && now - previewNoticeAt < 10000) return;
+    previewNoticeText = text;
+    previewNoticeAt = now;
+    toastError(message);
+  }
 
   function updateViewToggle() {
     if (!els.viewToggle) return;
     if (els.view3d) els.view3d.classList.toggle('is-active', previewMode === '3d');
     if (els.view2d) els.view2d.classList.toggle('is-active', previewMode === '2d');
+    if (app) app.classList.remove('is-view-2d');
   }
 
   function setPreviewLoading(value) {
@@ -3405,15 +4364,6 @@
     return nonStack.concat(payloadTop.slice().reverse()).map((item) => Object.assign({}, item));
   }
 
-  function rememberRenderCache(key, result) {
-    renderCache.set(key, result);
-    renderCacheKeys.push(key);
-    while (renderCacheKeys.length > 20) {
-      const old = renderCacheKeys.shift();
-      if (old && old !== key) renderCache.delete(old);
-    }
-  }
-
   function previewAssets(includeExtras) {
     return avatar.assets.filter((item) => includeExtras || (!isBackgroundAsset(item.type, item.typeId)
       && !isAnimationAsset(item.type, item.typeId)
@@ -3424,6 +4374,10 @@
     const colors = normalizeBodyColors(avatar.bodyColors);
     const bodyColor3s = {};
     for (const key of SKIN_COLOR_KEYS) bodyColor3s[key + '3'] = colors[key];
+    const layeredTop = clothingWorn();
+    const layerTotal = layeredTop.length;
+    const layerOrders = new Map();
+    layeredTop.forEach((item, index) => layerOrders.set(Number(item.id), layerTotal - index));
     const assets = [];
     for (const item of previewAssets(false)) {
       const id = Number(item.id) || 0;
@@ -3435,6 +4389,9 @@
         assetType: { id: typeId, name: item.type || '' }
       };
       if (item.meta) asset.meta = JSON.parse(JSON.stringify(item.meta));
+      if (isLayeredAsset(item)) {
+        asset.meta = Object.assign({}, asset.meta || {}, { order: layerOrders.get(id) ?? 1 });
+      }
       assets.push(asset);
     }
     const emotes = cloneEmotes(avatar.emotes).map((emote) => ({
@@ -3452,19 +4409,6 @@
     };
   }
 
-  function localBodySig(appearance) {
-    const lib = globalThis.RobloxLocalRenderer;
-    if (!lib) return '';
-    return appearance.assets
-      .filter((asset) => {
-        const id = Number(asset.assetType.id);
-        return lib.BodyPartTypes.has(id) || lib.MakeupTypes.has(id) || [17, 18, 27, 28, 29, 30, 31, 79].includes(id);
-      })
-      .map((asset) => asset.id + ':' + asset.assetType.id)
-      .sort()
-      .join(',');
-  }
-
   function destroyModelViewer() {
     if (modelViewer) {
       try {
@@ -3474,9 +4418,6 @@
       modelViewer = null;
     }
     mountedPreviewKey = '';
-    mountedAvatarType = '';
-    mountedScaleSig = '';
-    mountedBodySig = '';
     if (els.stage) {
       els.stage.classList.remove('is-3d-ready');
       els.stage.classList.remove('is-dragging');
@@ -3488,178 +4429,160 @@
     if (!avatar.loaded || !user) return;
     previewTimer = setTimeout(() => {
       renderDraftPreview(false);
-    }, immediate ? 20 : 90);
+    }, immediate ? 0 : 160);
+  }
+
+  function previewState() {
+    const appearance = buildLocalAppearance();
+    const scaleSig = Object.keys(DEFAULT_SCALES).map((k) => normalizeScales(avatar.scales)[k]).join(',');
+    const key = appearance.playerAvatarType + '|'
+      + appearance.assets.map((a) => a.id + ':' + a.assetType.id + (a.meta ? JSON.stringify(a.meta) : '')).sort().join(',')
+      + '|' + SKIN_COLOR_KEYS.map((k) => normalizeBodyColors(avatar.bodyColors)[k]).join(',')
+      + '|' + scaleSig;
+    return { appearance, scaleSig, key };
+  }
+
+  function requestSavedAvatarRender(mode) {
+    return send({
+      type: 'savedAvatarRender',
+      userId: user && user.id,
+      mode
+    });
   }
 
   async function renderDraftPreview(force) {
     if (!user || !els.stage) return false;
+    if (hasDraftChanges()) return false;
     const req = ++previewReq;
     const bgReq = ++previewBgReq;
     updateStageBackground(backgroundWorn()[0], bgReq);
+    const { key: draftKey } = previewState();
     if (previewMode === '3d') {
-      const appearance = buildLocalAppearance();
-      const scaleSig = Object.keys(DEFAULT_SCALES).map((k) => normalizeScales(avatar.scales)[k]).join(',');
-      const bodySig = localBodySig(appearance);
-      const key = appearance.playerAvatarType + '|'
-        + appearance.assets.map((a) => a.id + ':' + a.assetType.id + (a.meta ? JSON.stringify(a.meta) : '')).sort().join(',')
-        + '|' + SKIN_COLOR_KEYS.map((k) => normalizeBodyColors(avatar.bodyColors)[k]).join(',')
-        + '|' + scaleSig;
-      if (!force && modelViewer && modelViewer.hasModel() && mountedPreviewKey === key) {
+      if (!force && modelViewer && modelViewer.hasModel() && mountedPreviewKey === draftKey) {
         els.stage.classList.add('is-3d-ready');
         setPreviewLoading(false);
+        setPreviewStatus(false);
         return true;
-      }
-      if (mountedAvatarType && mountedAvatarType !== avatar.avatarType) {
-        destroyModelViewer();
-      } else if (modelViewer && modelViewer.hasModel() && mountedBodySig && mountedBodySig !== bodySig) {
-        destroyModelViewer();
-      } else if (modelViewer && modelViewer.hasModel() && mountedScaleSig && mountedScaleSig !== scaleSig && !scaleDragSnapshot) {
-        destroyModelViewer();
       }
       const hadModel = Boolean(modelViewer && modelViewer.hasModel());
       if (!hadModel) setPreviewLoading(true);
       try {
-        if (!modelViewer) modelViewer = createModelViewer(els.avatarCanvas);
-        const ok = await modelViewer.setAppearance(appearance);
+        const res = await requestSavedAvatarRender('3d');
         if (req !== previewReq) return false;
-        if (!ok) throw new Error('本地装配失败');
-        mountedPreviewKey = key;
-        mountedAvatarType = avatar.avatarType;
-        mountedScaleSig = scaleSig;
-        mountedBodySig = bodySig;
+        if (!res || !res.ok || !res.model) throw new Error((res && res.error) || '官方 3D 渲染失败');
+        if (!modelViewer) modelViewer = createModelViewer(els.avatarCanvas);
+        const ok = await modelViewer.setModel(res.model);
+        if (req !== previewReq) return false;
+        if (!ok) throw new Error('官方 3D 模型解析失败');
+        lastModelData = res.model;
+        mountedPreviewKey = draftKey;
         els.stage.classList.add('has-image');
         els.stage.classList.add('is-3d-ready');
         setPreviewLoading(false);
+        setPreviewStatus(false);
         return true;
       } catch (e) {
         if (req !== previewReq) return false;
-        if (hadModel) {
-          destroyModelViewer();
-          try {
-            modelViewer = createModelViewer(els.avatarCanvas);
-            const retried = await modelViewer.setAppearance(appearance);
-            if (req !== previewReq) return false;
-            if (retried) {
-              mountedPreviewKey = key;
-              mountedAvatarType = avatar.avatarType;
-              mountedScaleSig = scaleSig;
-              mountedBodySig = bodySig;
-              els.stage.classList.add('has-image');
-              els.stage.classList.add('is-3d-ready');
-              setPreviewLoading(false);
-              return true;
-            }
-          } catch (e2) {
-            if (req !== previewReq) return false;
-            destroyModelViewer();
-          }
-        }
-        const reason = e && e.message ? '：' + e.message : '';
-        destroyModelViewer();
-        previewMode = '2d';
-        updateViewToggle();
-        showToast('warn', t('preview3dFallback') + reason);
-        renderDraftPreview(true);
+        setPreviewLoading(false);
+        setPreviewStatus(false);
+        notifyPreviewError((e && e.message) || '');
         return false;
       }
     }
-    const key = '2d|' + avatar.avatarType + '|' + semanticSignature(avatar.assets)
-      + '|' + SKIN_COLOR_KEYS.map((k) => normalizeBodyColors(avatar.bodyColors)[k]).join(',')
-      + '|' + Object.keys(DEFAULT_SCALES).map((k) => normalizeScales(avatar.scales)[k]).join(',');
-    const cached = force ? null : renderCache.get(key);
-    if (cached) {
-      if (req !== previewReq) return false;
-      destroyModelViewer();
-      applyPreviewUrl(cached.url, false);
-      return true;
-    }
     setPreviewLoading(true);
-    const res = await send({
-      type: 'renderAvatar',
-      assets: renderAssetPayload(),
-      mode: '2d',
-      playerAvatarType: avatar.avatarType,
-      bodyColors: normalizeBodyColors(avatar.bodyColors),
-      scales: normalizeScales(avatar.scales)
-    });
-    if (req !== previewReq) return false;
-    if (!res || !res.ok) {
+    try {
+      const res = await requestSavedAvatarRender('2d');
+      if (req !== previewReq) return false;
+      if (!res || !res.ok || !res.url) throw new Error((res && res.error) || '官方 2D 渲染失败');
+      destroyModelViewer();
+      applyPreviewUrl(res.url, Boolean(force));
+      setPreviewStatus(false);
+      return true;
+    } catch (e) {
+      if (req !== previewReq) return false;
       setPreviewLoading(false);
-      toastError(res && res.error);
+      setPreviewStatus(false);
+      notifyPreviewError((e && e.message) || '');
       return false;
     }
-    rememberRenderCache(key, { url: res.url });
-    destroyModelViewer();
-    applyPreviewUrl(res.url, Boolean(force));
-    return true;
   }
 
   async function refreshPreviewManual() {
     if (previewLoading) return;
     if (previewMode === '3d') {
-      destroyModelViewer();
+      const { key } = previewState();
+      if (modelViewer && modelViewer.hasModel() && mountedPreviewKey === key && lastModelData) {
+        const rebuilt = await modelViewer.setModel(lastModelData);
+        if (rebuilt) {
+          els.stage.classList.add('has-image');
+          els.stage.classList.add('is-3d-ready');
+          showToast('success', t('statusPreviewUpdated'));
+          return;
+        }
+      }
       const ok = await renderDraftPreview(true);
       if (ok) showToast('success', t('statusPreviewUpdated'));
       return;
     }
-    if (hasDraftChanges()) {
-      const ok = await renderDraftPreview(true);
-      if (ok) showToast('success', t('statusPreviewUpdated'));
-      return;
-    }
-    send({ type: 'redraw' });
+    await send({ type: 'redraw' });
     const ok = await renderDraftPreview(true);
     if (ok) showToast('success', t('statusPreviewUpdated'));
   }
 
   function createModelViewer(canvas) {
-    const lib = globalThis.RobloxLocalRenderer;
-    if (!lib || !lib.THREE || !lib.AvatarRenderer) throw new Error('本地 3D 渲染模块未加载');
-    const T = lib.THREE;
+    const T = globalThis.__AVATAR_THREE_LOCAL__;
+    if (!T || !T.WebGLRenderer) throw new Error('3D 渲染模块未加载');
     let renderer;
     try {
-      renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+      renderer = new T.WebGLRenderer({
+        canvas,
+        alpha: true,
+        antialias: true,
+        powerPreference: 'high-performance',
+        preserveDrawingBuffer: true
+      });
     } catch (e) {
       throw new Error('WebGL 不可用');
     }
     renderer.setClearColor(0x000000, 0);
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     if ('outputColorSpace' in renderer && T.SRGBColorSpace) renderer.outputColorSpace = T.SRGBColorSpace;
-    if (T.ACESFilmicToneMapping) renderer.toneMapping = T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    else if ('outputEncoding' in renderer && T.sRGBEncoding) renderer.outputEncoding = T.sRGBEncoding;
+    if ('toneMapping' in renderer && T.NoToneMapping !== undefined) renderer.toneMapping = T.NoToneMapping;
 
     const scene = new T.Scene();
-    const camera = new T.PerspectiveCamera(32, 1, 0.05, 500);
-    scene.add(new T.HemisphereLight(0xffffff, 0x6f7488, 1.5));
-    const keyLight = new T.DirectionalLight(0xffffff, 1.7);
-    keyLight.position.set(1.8, 3, 2.6);
+    const camera = new T.PerspectiveCamera(32, 1, 0.1, 5000);
+    scene.add(new T.HemisphereLight(0xffffff, 0x8a8178, 2.1));
+    const keyLight = new T.DirectionalLight(0xffffff, 1.55);
+    keyLight.position.set(-1.8, 2.6, -3.2);
     scene.add(keyLight);
-    const fillLight = new T.DirectionalLight(0xffffff, 0.8);
-    fillLight.position.set(-2, 1.5, -1.8);
+    const fillLight = new T.DirectionalLight(0xffffff, 0.9);
+    fillLight.position.set(2.4, 1.2, -2.2);
     scene.add(fillLight);
-    const rimLight = new T.DirectionalLight(0xffffff, 0.5);
-    rimLight.position.set(0, 2.2, -3);
+    const rimLight = new T.DirectionalLight(0xffffff, 0.45);
+    rimLight.position.set(0, 2.5, 2.8);
     scene.add(rimLight);
 
-    const avatar = new lib.AvatarRenderer({ enableAnimation: false, layeredClothingAtOnce: false });
-    scene.add(avatar.getObject3D());
-    const target = new T.Vector3(0, 1, 0);
-    let yaw = Math.PI;
-    let pitch = 1.36;
-    let distance = 6;
-    let minDistance = 1.5;
-    let maxDistance = 16;
-    let fitted = false;
+    const modelGroup = new T.Group();
+    scene.add(modelGroup);
+
+    let root = null;
     let destroyed = false;
     let raf = 0;
-    let loadSeq = 0;
-    let loadChain = Promise.resolve();
+    let yaw = Math.PI;
+    let pitch = 1.45;
+    let distance = 500;
+    let minDistance = 100;
+    let maxDistance = 2000;
+    const target = new T.Vector3(0, 0, 0);
     let lastWidth = 0;
     let lastHeight = 0;
     let observer = null;
     let dragging = false;
     let lastX = 0;
     let lastY = 0;
+    const touchPoints = new Map();
+    let pinchDistance = 0;
 
     const applyCamera = () => {
       const sp = Math.sin(pitch);
@@ -3683,19 +4606,18 @@
       camera.updateProjectionMatrix();
     };
 
-    const fitCamera = () => {
-      avatar.root.updateMatrixWorld(true);
-      const box = new T.Box3().setFromObject(avatar.root);
-      if (box.isEmpty()) return;
+    const fitCamera = (box) => {
       const size = box.getSize(new T.Vector3());
-      const center = box.getCenter(new T.Vector3());
-      const height = Math.max(0.5, size.y || 2);
-      target.copy(center);
+      const height = Math.max(1, size.y || 1);
+      target.set(0, 0, 0);
+      camera.fov = 32;
+      camera.near = Math.max(0.1, height * 0.01);
+      camera.far = Math.max(1000, height * 20);
+      camera.updateProjectionMatrix();
       const halfFov = (camera.fov * Math.PI) / 360;
-      distance = (height / (2 * Math.tan(halfFov))) * 1.55;
+      distance = (height / (2 * Math.tan(halfFov))) * 1.25;
       minDistance = distance * 0.35;
       maxDistance = distance * 2.8;
-      fitted = true;
       applyCamera();
     };
 
@@ -3703,29 +4625,22 @@
       raf = requestAnimationFrame(tick);
       if (destroyed) return;
       resize();
-      if (avatar.initialized) avatar.update(camera);
       renderer.render(scene, camera);
     };
 
-    const activePointers = new Set();
-    let primaryPointerId = null;
     const onPointerDown = (event) => {
       if (event.pointerType === 'touch') {
-        activePointers.add(event.pointerId);
-        if (activePointers.size > 1) {
+        touchPoints.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (touchPoints.size > 1) {
           dragging = false;
+          const pts = Array.from(touchPoints.values());
+          pinchDistance = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
           if (els.stage) els.stage.classList.remove('is-dragging');
-          if (primaryPointerId !== null) {
-            try {
-              canvas.releasePointerCapture(primaryPointerId);
-            } catch (e) {
-            }
-          }
           return;
         }
-        primaryPointerId = event.pointerId;
+      } else if (event.button !== undefined && event.button !== 0) {
+        return;
       }
-      if (event.button !== undefined && event.button !== 0 && event.pointerType === 'mouse') return;
       dragging = true;
       lastX = event.clientX;
       lastY = event.clientY;
@@ -3736,7 +4651,20 @@
       if (els.stage) els.stage.classList.add('is-dragging');
     };
     const onPointerMove = (event) => {
-      if (event.pointerType === 'touch' && activePointers.size > 1) return;
+      if (event.pointerType === 'touch') {
+        if (!touchPoints.has(event.pointerId)) return;
+        touchPoints.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (touchPoints.size > 1) {
+          const pts = Array.from(touchPoints.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (pinchDistance > 0 && dist > 0) {
+            distance = Math.max(minDistance, Math.min(maxDistance, distance * (pinchDistance / dist)));
+            pinchDistance = dist;
+            applyCamera();
+          }
+          return;
+        }
+      }
       if (!dragging) return;
       const dx = event.clientX - lastX;
       const dy = event.clientY - lastY;
@@ -3748,8 +4676,8 @@
     };
     const endDrag = (event) => {
       if (event.pointerType === 'touch') {
-        activePointers.delete(event.pointerId);
-        if (primaryPointerId === event.pointerId) primaryPointerId = null;
+        touchPoints.delete(event.pointerId);
+        if (touchPoints.size < 2) pinchDistance = 0;
       }
       if (!dragging) return;
       dragging = false;
@@ -3781,118 +4709,384 @@
       observer = new ResizeObserver(invalidate);
       observer.observe(canvas);
     }
-    applyCamera();
     resize();
+    applyCamera();
     raf = requestAnimationFrame(tick);
 
-    let currentAppearance = null;
-
-    const assetKey = (asset) => String(asset.id) + ':' + asset.assetType.id
-      + (asset.meta ? ':' + JSON.stringify(asset.meta) : '');
-
-    const appearanceSignature = (appearance, predicate) => appearance.assets
-      .filter(predicate)
-      .map(assetKey)
-      .sort()
-      .join('|');
-
-    const applyAccessoryRefinement = (asset) => {
-      const meta = asset && asset.meta;
-      if (!meta) return;
-      const c = meta.position;
-      const d = meta.rotation;
-      const p = meta.scale;
-      const isNum = (v) => v && Number.isFinite(v.X) && Number.isFinite(v.Y) && Number.isFinite(v.Z);
-      if (isNum(c) && isNum(d) && isNum(p)) avatar.setAccessoryRefinement(asset.id, c, d, p);
-    };
-
-    const syncAppearanceDiff = async (next) => {
-      const prev = currentAppearance;
-      const isBodyPart = (asset) => lib.BodyPartTypes.has(asset.assetType.id)
-        || lib.MakeupTypes.has(asset.assetType.id)
-        || [17, 18, 27, 28, 29, 30, 31, 79].includes(Number(asset.assetType.id));
-      const isClothing = (asset) => lib.ClothingTypes.has(asset.assetType.id);
-      const isAccessory = (asset) => lib.AccessoryTypes.has(asset.assetType.id)
-        && !lib.MakeupTypes.has(asset.assetType.id);
-      const prevAcc = new Map(prev.assets.filter(isAccessory).map((asset) => [asset.id, assetKey(asset)]));
-      const nextAcc = new Map(next.assets.filter(isAccessory).map((asset) => [asset.id, assetKey(asset)]));
-      for (const id of prevAcc.keys()) {
-        if (!nextAcc.has(id) || nextAcc.get(id) !== prevAcc.get(id)) await avatar.removeAccessory(id);
-      }
-      const bodyChanged = appearanceSignature(prev, isBodyPart) !== appearanceSignature(next, isBodyPart);
-      const clothingChanged = appearanceSignature(prev, isClothing) !== appearanceSignature(next, isClothing);
-      if (bodyChanged) {
-        const ok = await avatar.rebuildBodyParts(next.assets);
-        if (!ok) throw new Error('身体部件装配失败');
-      }
-      if (bodyChanged || clothingChanged) {
-        const ok = await avatar.reloadClothing(next.assets);
-        if (!ok) throw new Error('服装装配失败');
-      }
-      if (JSON.stringify(prev.bodyColor3s) !== JSON.stringify(next.bodyColor3s)) {
-        await avatar.updateBodyColors(next.bodyColor3s);
-      }
-      if (JSON.stringify(prev.scales) !== JSON.stringify(next.scales)) {
-        avatar.updateScales(next.scales);
-      }
-      avatar.syncAppearance(next);
-      for (const id of nextAcc.keys()) {
-        if (prevAcc.has(id) && prevAcc.get(id) === nextAcc.get(id)) continue;
-        const asset = next.assets.find((item) => item.id === id);
-        if (!asset) continue;
-        const added = await avatar.addAccessory(asset.id, asset.assetType.id);
-        if (added) applyAccessoryRefinement(asset);
-      }
-      currentAppearance = next;
-    };
-
-    const setAppearance = (appearance) => {
-      const mine = ++loadSeq;
-      const job = loadChain.then(async () => {
-        if (destroyed || mine !== loadSeq) return false;
-        if (!avatar.initialized || !currentAppearance) {
-          const ok = await avatar.loadFromAppearance(appearance);
-          if (destroyed) return false;
-          if (!ok) throw new Error('3D 模型装配失败');
-          currentAppearance = appearance;
-        } else {
-          if (appearance.playerAvatarType !== currentAppearance.playerAvatarType) {
-            throw new Error('体型已切换');
+    const disposeObject = (object) => {
+      if (!object) return;
+      object.traverse((node) => {
+        if (node.geometry) {
+          try {
+            node.geometry.dispose();
+          } catch (e) {
           }
-          await syncAppearanceDiff(appearance);
         }
-        if (destroyed) return false;
-        if (mine !== loadSeq) return false;
-        avatar.root.position.set(0, -avatar.getHipHeight(), 0);
-        avatar.update(camera);
-        if (!fitted) fitCamera();
-        return true;
+        const materials = Array.isArray(node.material) ? node.material : (node.material ? [node.material] : []);
+        for (const material of materials) {
+          for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'alphaMap']) {
+            const texture = material[key];
+            if (texture && texture.dispose) {
+              try {
+                texture.dispose();
+              } catch (e) {
+              }
+            }
+          }
+          if (material.dispose) {
+            try {
+              material.dispose();
+            } catch (e) {
+            }
+          }
+        }
       });
-      loadChain = job.catch(() => {});
-      return job;
+    };
+
+    const baseName = (value) => {
+      let raw = String(value || '').trim().replace(/\\/g, '/').split('?')[0];
+      raw = raw.replace(/^.*\//, '');
+      try {
+        return decodeURIComponent(raw).toLowerCase();
+      } catch (e) {
+        return raw.toLowerCase();
+      }
+    };
+
+    const parseMtl = (text) => {
+      const materials = new Map();
+      let current = null;
+      const readVec3 = (value) => {
+        const parts = String(value || '').split(/\s+/).map(Number);
+        return parts.length >= 3 && parts.slice(0, 3).every(Number.isFinite) ? parts.slice(0, 3) : null;
+      };
+      const readRef = (value) => {
+        const tokens = String(value || '').replace(/\\ /g, ' ').trim().split(/\s+/);
+        return tokens.length ? tokens[tokens.length - 1] : '';
+      };
+      for (const rawLine of String(text || '').split(/\r?\n/)) {
+        const line = rawLine.trim();
+        if (!line || line.charAt(0) === '#') continue;
+        const space = line.search(/\s/);
+        const key = (space < 0 ? line : line.slice(0, space)).toLowerCase();
+        const value = space < 0 ? '' : line.slice(space + 1).trim();
+        if (key === 'newmtl') {
+          current = {
+            name: value,
+            kd: [1, 1, 1],
+            ke: null,
+            d: 1,
+            map: '',
+            bumpMap: '',
+            emissiveMap: '',
+            doubleSided: false,
+            alphaMode: ''
+          };
+          materials.set(value, current);
+          continue;
+        }
+        if (!current) continue;
+        if (key === 'kd') {
+          const parts = readVec3(value);
+          if (parts) current.kd = parts;
+        } else if (key === 'ke') {
+          const parts = readVec3(value);
+          if (parts) current.ke = parts;
+        } else if (key === 'd' || key === 'tr') {
+          const opacity = Number(value.split(/\s+/)[0]);
+          if (Number.isFinite(opacity)) current.d = key === 'tr' ? 1 - opacity : opacity;
+        } else if (key === 'map_kd') {
+          current.map = readRef(value);
+        } else if (key === 'map_bump' || key === 'bump') {
+          current.bumpMap = readRef(value);
+        } else if (key === 'map_ke') {
+          current.emissiveMap = readRef(value);
+        } else if (key === 'rbx_doublesided') {
+          current.doubleSided = value === '1';
+        } else if (key === 'rbx_alphamode') {
+          current.alphaMode = value.toLowerCase();
+        }
+      }
+      return materials;
+    };
+
+    const pixelCache = new Map();
+    const loadTexturePixels = (texInfo) => {
+      if (!texInfo || !texInfo.dataUrl) return Promise.resolve(null);
+      const cached = pixelCache.get(texInfo.dataUrl);
+      if (cached) return cached;
+      const promise = new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const size = 128;
+            const scratch = document.createElement('canvas');
+            scratch.width = size;
+            scratch.height = size;
+            const ctx = scratch.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(img, 0, 0, size, size);
+            resolve({ data: ctx.getImageData(0, 0, size, size).data, size });
+          } catch (e) {
+            resolve(null);
+          }
+        };
+        img.onerror = () => resolve(null);
+        img.src = texInfo.dataUrl;
+      });
+      pixelCache.set(texInfo.dataUrl, promise);
+      return promise;
+    };
+
+    const pickFlipY = async (bucket, texInfo) => {
+      if (!texInfo || !bucket.uv.length || !texInfo.dataUrl) return true;
+      const px = await loadTexturePixels(texInfo);
+      if (!px) return true;
+      const { data, size } = px;
+      const triCount = Math.floor(bucket.uv.length / 6);
+      const step = Math.max(1, Math.floor(triCount / 120));
+      let total = 0;
+      let badStandard = 0;
+      let badTop = 0;
+      for (let t = 0; t < triCount; t += step) {
+        const i = t * 6;
+        const u = (bucket.uv[i] + bucket.uv[i + 2] + bucket.uv[i + 4]) / 3;
+        const v = (bucket.uv[i + 1] + bucket.uv[i + 3] + bucket.uv[i + 5]) / 3;
+        const x = Math.max(0, Math.min(size - 1, Math.floor(u * size)));
+        const yStd = Math.max(0, Math.min(size - 1, Math.floor((1 - v) * size)));
+        const yTop = Math.max(0, Math.min(size - 1, Math.floor(v * size)));
+        const iStd = (yStd * size + x) * 4;
+        const iTop = (yTop * size + x) * 4;
+        const rs = data[iStd], gs = data[iStd + 1], bs = data[iStd + 2];
+        const rt = data[iTop], gt = data[iTop + 1], bt = data[iTop + 2];
+        if ((rs <= 4 && gs <= 4 && bs <= 4) || (rs >= 251 && gs >= 251 && bs >= 251)) badStandard += 1;
+        if ((rt <= 4 && gt <= 4 && bt <= 4) || (rt >= 251 && gt >= 251 && bt >= 251)) badTop += 1;
+        total += 1;
+      }
+      if (total && badStandard - badTop > total * 0.2 && badStandard > total * 0.3) return false;
+      return true;
+    };
+
+    const findTexture = (textures, ref) => {
+      const target = baseName(ref);
+      if (!target) return null;
+      return textures.find((tex) => {
+        const names = [tex.name, tex.url, tex.ref].map(baseName);
+        return names.includes(target);
+      }) || textures.find((tex) => {
+        const names = [tex.name, tex.url, tex.ref].map(baseName);
+        return names.some((name) => name && (name.endsWith(target) || target.endsWith(name)));
+      }) || null;
+    };
+
+    const buildModel = async (data) => {
+      const objText = String((data && data.obj) || '');
+      if (!objText) return null;
+      const materialDefs = parseMtl(data.mtl || '');
+      const textures = Array.isArray(data.textures) ? data.textures.filter((item) => item && item.dataUrl) : [];
+      const vertices = [];
+      const uvs = [];
+      const normals = [];
+      const buckets = new Map();
+      let currentName = '';
+      const bucketFor = (name) => {
+        let bucket = buckets.get(name);
+        if (!bucket) {
+          bucket = { name, pos: [], uv: [], norm: [] };
+          buckets.set(name, bucket);
+        }
+        return bucket;
+      };
+      const resolveIndex = (raw, total) => {
+        const value = parseInt(raw, 10);
+        if (!Number.isFinite(value) || value === 0) return -1;
+        return value < 0 ? total + value : value - 1;
+      };
+      const appendCorner = (bucket, token) => {
+        const parts = token.split('/');
+        const vi = resolveIndex(parts[0], vertices.length / 3);
+        if (vi < 0 || vi >= vertices.length / 3) return;
+        bucket.pos.push(vertices[vi * 3], vertices[vi * 3 + 1], vertices[vi * 3 + 2]);
+        if (parts[1]) {
+          const ti = resolveIndex(parts[1], uvs.length / 2);
+          if (ti >= 0 && ti < uvs.length / 2) bucket.uv.push(uvs[ti * 2], uvs[ti * 2 + 1]);
+          else bucket.uv.push(0, 0);
+        } else {
+          bucket.uv.push(0, 0);
+        }
+        if (parts[2]) {
+          const ni = resolveIndex(parts[2], normals.length / 3);
+          if (ni >= 0 && ni < normals.length / 3) bucket.norm.push(normals[ni * 3], normals[ni * 3 + 1], normals[ni * 3 + 2]);
+          else bucket.norm.push(0, 0, 0);
+        }
+      };
+      for (const rawLine of objText.split(/\r?\n/)) {
+        const line = rawLine.trim();
+        if (!line || line.charAt(0) === '#') continue;
+        const space = line.search(/\s/);
+        if (space < 0) continue;
+        const key = line.slice(0, space);
+        const value = line.slice(space + 1).trim();
+        if (key === 'v') {
+          const parts = value.split(/\s+/);
+          vertices.push(Number(parts[0]), Number(parts[1]), Number(parts[2]));
+        } else if (key === 'vt') {
+          const parts = value.split(/\s+/);
+          uvs.push(Number(parts[0]), Number(parts[1]));
+        } else if (key === 'vn') {
+          const parts = value.split(/\s+/);
+          normals.push(Number(parts[0]), Number(parts[1]), Number(parts[2]));
+        } else if (key === 'usemtl') {
+          currentName = value;
+        } else if (key === 'f') {
+          const bucket = bucketFor(currentName);
+          const tokens = value.split(/\s+/);
+          for (let j = 1; j < tokens.length - 1; j += 1) {
+            appendCorner(bucket, tokens[0]);
+            appendCorner(bucket, tokens[j]);
+            appendCorner(bucket, tokens[j + 1]);
+          }
+        }
+      }
+      const group = new T.Group();
+      const textureCache = new Map();
+      const getTexture = (tex, flipY, srgb) => {
+        const cacheKey = (tex.url || tex.name || tex.ref || tex.index) + '|' + (flipY ? '1' : '0') + '|' + (srgb ? 's' : 'l');
+        if (textureCache.has(cacheKey)) return textureCache.get(cacheKey);
+        const texture = new T.TextureLoader().load(tex.dataUrl);
+        if ('colorSpace' in texture && T.SRGBColorSpace) texture.colorSpace = srgb ? T.SRGBColorSpace : (T.NoColorSpace || T.LinearSRGBColorSpace);
+        else if ('encoding' in texture && T.sRGBEncoding) texture.encoding = srgb ? T.sRGBEncoding : T.LinearEncoding;
+        texture.flipY = flipY;
+        texture.wrapS = T.ClampToEdgeWrapping;
+        texture.wrapT = T.ClampToEdgeWrapping;
+        texture.anisotropy = 4;
+        textureCache.set(cacheKey, texture);
+        return texture;
+      };
+      let meshIndex = 0;
+      for (const bucket of buckets.values()) {
+        if (!bucket.pos.length) continue;
+        const geometry = new T.BufferGeometry();
+        geometry.setAttribute('position', new T.Float32BufferAttribute(bucket.pos, 3));
+        if (bucket.uv.length && bucket.uv.length * 3 === bucket.pos.length * 2) {
+          geometry.setAttribute('uv', new T.Float32BufferAttribute(bucket.uv, 2));
+        }
+        if (bucket.norm.length && bucket.norm.length === bucket.pos.length) {
+          geometry.setAttribute('normal', new T.Float32BufferAttribute(bucket.norm, 3));
+        } else {
+          geometry.computeVertexNormals();
+        }
+        const def = materialDefs.get(bucket.name) || null;
+        let texInfo = def && def.map ? findTexture(textures, def.map) : null;
+        if (!texInfo && textures.length) {
+          if (buckets.size === textures.length) texInfo = textures[Math.min(meshIndex, textures.length - 1)];
+          else if (textures.length === 1) texInfo = textures[0];
+        }
+        const flipY = texInfo ? await pickFlipY(bucket, texInfo) : true;
+        if (!flipY && geometry.attributes.uv) {
+          const uv = geometry.attributes.uv;
+          for (let i = 0; i < uv.count; i += 1) {
+            const v = uv.getY(i);
+            if (v > 0.84) uv.setY(i, 1 - v);
+          }
+          uv.needsUpdate = true;
+        }
+        const opacity = def && Number.isFinite(def.d) ? def.d : 1;
+        const alphaMode = def ? def.alphaMode : '';
+        const normalInfo = def && def.bumpMap ? findTexture(textures, def.bumpMap) : null;
+        const emissiveInfo = def && def.emissiveMap ? findTexture(textures, def.emissiveMap) : null;
+        const hasEmissive = Boolean(def && def.ke && Math.max(def.ke[0], def.ke[1], def.ke[2]) > 0);
+        const params = {
+          color: new T.Color(1, 1, 1),
+          roughness: 1,
+          metalness: 0,
+          side: def && def.doubleSided ? T.DoubleSide : T.FrontSide
+        };
+        if (texInfo) params.map = getTexture(texInfo, flipY, true);
+        if (normalInfo) {
+          params.normalMap = getTexture(normalInfo, flipY, false);
+          params.normalScale = new T.Vector2(0.8, 0.8);
+        }
+        if (hasEmissive) {
+          params.emissive = new T.Color(def.ke[0], def.ke[1], def.ke[2]);
+          params.emissiveIntensity = 1;
+          if (emissiveInfo) params.emissiveMap = getTexture(emissiveInfo, flipY, true);
+        }
+        if (opacity < 0.999 || alphaMode === 'transparent') {
+          params.transparent = true;
+          params.opacity = Math.max(0, opacity);
+          params.depthWrite = false;
+          if (alphaMode === 'transparent') params.alphaTest = 0.05;
+        }
+        const material = new T.MeshStandardMaterial(params);
+        const mesh = new T.Mesh(geometry, material);
+        mesh.frustumCulled = false;
+        group.add(mesh);
+        meshIndex += 1;
+      }
+      return group.children.length ? group : null;
+    };
+
+    const setModel = async (data) => {
+      if (destroyed) return false;
+      const next = await buildModel(data);
+      if (!next) return false;
+      if (root) {
+        modelGroup.remove(root);
+        disposeObject(root);
+      }
+      root = next;
+      modelGroup.add(root);
+      root.updateMatrixWorld(true);
+      const box = new T.Box3().setFromObject(root);
+      if (box.isEmpty()) {
+        modelGroup.remove(root);
+        disposeObject(root);
+        root = null;
+        return false;
+      }
+      const center = box.getCenter(new T.Vector3());
+      const size = box.getSize(new T.Vector3());
+      root.position.x -= center.x;
+      root.position.y -= center.y;
+      root.position.z -= center.z;
+      root.updateMatrixWorld(true);
+      const cam = data && data.camera;
+      if (cam && cam.position) {
+        const offset = new T.Vector3(
+          Number(cam.position.x) || 0,
+          Number(cam.position.y) || 0,
+          Number(cam.position.z) || 0
+        ).sub(center);
+        if (offset.lengthSq() > 0.0001) {
+          const fov = Number(cam.fov) || 32;
+          const fitDistance = Math.max(size.x, size.y, size.z) / (2 * Math.tan((fov * Math.PI) / 360)) * 1.08;
+          distance = Math.max(offset.length(), fitDistance);
+          yaw = Math.PI;
+          pitch = 1.45;
+          camera.fov = fov;
+          camera.near = Math.max(0.01, distance * 0.01);
+          camera.far = Math.max(100, distance * 50);
+          camera.updateProjectionMatrix();
+          minDistance = distance * 0.35;
+          maxDistance = distance * 2.8;
+          applyCamera();
+          return true;
+        }
+      }
+      fitCamera(new T.Box3().setFromObject(root));
+      return true;
     };
 
     return {
-      setAppearance,
-      setRefinement(id, meta) {
-        if (!avatar.initialized || destroyed) return false;
-        const isVec = (v) => v && Number.isFinite(v.X) && Number.isFinite(v.Y) && Number.isFinite(v.Z);
-        const position = (meta && meta.position && isVec(meta.position)) ? meta.position : { X: 0, Y: 0, Z: 0 };
-        const rotation = (meta && meta.rotation && isVec(meta.rotation)) ? meta.rotation : { X: 0, Y: 0, Z: 0 };
-        const scale = (meta && meta.scale && isVec(meta.scale)) ? meta.scale : { X: 1, Y: 1, Z: 1 };
-        const ok = avatar.setAccessoryRefinement(Number(id), position, rotation, scale);
-        if (ok && currentAppearance) {
-          const asset = currentAppearance.assets.find((item) => Number(item.id) === Number(id));
-          if (asset) asset.meta = meta ? JSON.parse(JSON.stringify(meta)) : null;
-        }
-        return ok;
+      setModel,
+      setRefinement() {
+        return false;
       },
       hasModel() {
-        return Boolean(avatar.initialized && !destroyed);
+        return Boolean(root && !destroyed);
       },
       destroy() {
         destroyed = true;
-        loadSeq += 1;
         if (raf) cancelAnimationFrame(raf);
         if (observer) observer.disconnect();
         window.removeEventListener('resize', invalidate);
@@ -3902,14 +5096,16 @@
         canvas.removeEventListener('pointercancel', endDrag);
         canvas.removeEventListener('wheel', onWheel);
         canvas.removeEventListener('contextmenu', preventMenu);
-        try {
-          avatar.dispose();
-        } catch (e) {
+        if (root) {
+          modelGroup.remove(root);
+          disposeObject(root);
+          root = null;
         }
         renderer.dispose();
       }
     };
   }
+
   function buildParams(entry, cursor) {
     const params = { limit: 30 };
     if (entry) {
@@ -3918,6 +5114,10 @@
       }
       if (Array.isArray(entry.assetTypeIds) && entry.assetTypeIds.length) {
         params.assetTypeIds = entry.assetTypeIds.slice();
+      }
+      if (Array.isArray(entry.catalogBundleTypeIds) && entry.catalogBundleTypeIds.length) {
+        params.bundleTypeIds = entry.catalogBundleTypeIds.slice();
+        delete params.assetTypeIds;
       }
     }
     if (view.sort !== '') params.sortType = Number(view.sort);
@@ -3951,6 +5151,7 @@
 
   function cacheKeyForCurrent() {
     if (view.mode === 'category') {
+      if (view.entryId === 'recent-added' || view.entryId === 'recent-worn') return '';
       const animKey = view.entryId === 'animation-packs' ? '|' + animCategory : '';
       return 'cat|' + view.source + '|' + view.entryId + animKey + '|' + view.sort;
     }
@@ -3990,15 +5191,61 @@
     renderResultHeader();
 
     if (view.mode === 'category') {
-      const found = findEntry(view.entryId) || findEntry(DEFAULT_ENTRY);
+      const fallbackEntry = view.source === 'catalog' ? CATALOG_DEFAULT_ENTRY : DEFAULT_ENTRY;
+      const found = findEntry(view.entryId) || findEntry(fallbackEntry);
       const entry = found.entry;
+      if (entry.recent) {
+        const res = await send({
+          type: 'recentInventory',
+          sortOption: entry.recent === 'worn' ? 'recentEquipped' : 'recentAdded',
+          cursor: reset ? '' : gridState.cursor
+        });
+        if (reqId !== gridState.reqId) return;
+        gridState.loading = false;
+        if (!res || !res.ok) {
+          const key = errorKey(res && res.error);
+          gridState.error = key ? t(key) : ((res && res.error) || t('errFailed'));
+          renderGrid();
+          return;
+        }
+        const items = filterCards(res.items, null);
+        gridState.items = reset ? items : gridState.items.concat(items);
+        gridState.cursor = res.nextCursor || '';
+        gridState.hasMore = Boolean(gridState.cursor);
+        gridState.error = '';
+        renderGrid();
+        return;
+      }
       const animCat = entry.id === 'animation-packs' ? currentAnimCategory() : null;
       if (view.source === 'inventory') {
+        if (animCat && !animCat.typeId) {
+          const res = await send({ type: 'ownedBundles', userId: user && user.id, bundleType: 2 });
+          if (reqId !== gridState.reqId) return;
+          gridState.loading = false;
+          if (!res || !res.ok) {
+            const key = errorKey(res && res.error);
+            gridState.error = key ? t(key) : ((res && res.error) || t('errFailed'));
+            renderGrid();
+            return;
+          }
+          let items = filterCards(res.items, entry).filter((item) => isBundleCard(item));
+          if (!items.some((item) => Number(item.id) === DEFAULT_ANIM_BUNDLE_ID)) {
+            items.unshift(defaultAnimationCard());
+          }
+          gridState.items = items;
+          gridState.cursor = '';
+          gridState.hasMore = false;
+          gridState.error = '';
+          storeCache();
+          renderGrid();
+          return;
+        }
         const res = await send({
           type: 'inventory',
           userId: user && user.id,
-          assetTypeIds: animCat ? (animCat.typeId ? [animCat.typeId] : []) : (entry.assetTypeIds || []),
-          bundleTypeIds: animCat ? (animCat.typeId ? [] : [2]) : (entry.bundleTypeIds || [])
+          assetTypeIds: animCat ? [animCat.typeId] : (entry.assetTypeIds || []),
+          bundleTypeIds: animCat ? [] : (entry.bundleTypeIds || []),
+          outfitSubTypes: animCat ? [] : (entry.outfitSubTypes || [])
         });
         if (reqId !== gridState.reqId) return;
         gridState.loading = false;
@@ -4010,14 +5257,7 @@
         }
         let items = filterCards(res.items, entry);
         if (animCat) {
-          if (animCat.typeId) {
-            items = items.filter((item) => item.kind === 'asset' && Number(item.assetTypeId) === animCat.typeId);
-          } else {
-            items = items.filter((item) => isBundleCard(item));
-            if (!items.some((item) => Number(item.id) === DEFAULT_ANIM_BUNDLE_ID)) {
-              items.unshift(defaultAnimationCard());
-            }
-          }
+          items = items.filter((item) => item.kind === 'asset' && Number(item.assetTypeId) === animCat.typeId);
         }
         gridState.items = items;
         gridState.cursor = '';
@@ -4066,6 +5306,7 @@
           userId: user && user.id,
           assetTypeIds: ALL_INVENTORY_TYPE_IDS,
           bundleTypeIds: ALL_INVENTORY_BUNDLE_TYPES,
+          outfitSubTypes: [2, 4],
           keyword: view.keyword
         });
         if (reqId !== gridState.reqId) return;
@@ -4112,9 +5353,12 @@
   }
 
   function loadMore() {
-    if (view.source === 'inventory') return;
     if (gridState.loading || !gridState.hasMore) return;
     if (view.mode !== 'category' && view.mode !== 'search') return;
+    if (view.source === 'inventory' && view.mode === 'category') {
+      const found = findEntry(view.entryId);
+      if (!found || !found.entry.recent) return;
+    }
     loadCurrent(false);
   }
 
@@ -4126,7 +5370,8 @@
   }
 
   function openEntry(entryId) {
-    const found = findEntry(entryId) || findEntry(DEFAULT_ENTRY);
+    const fallbackEntry = view.source === 'catalog' ? CATALOG_DEFAULT_ENTRY : DEFAULT_ENTRY;
+    const found = findEntry(entryId) || findEntry(fallbackEntry);
     if (!found) return;
     view.mode = 'category';
     view.entryId = found.entry.id;
@@ -4140,7 +5385,6 @@
       els.toolbar.hidden = true;
       resetGridState();
       gridState.loading = false;
-      scaleDragSnapshot = null;
       renderNav();
       updatePageNav();
       renderGrid();
@@ -4178,7 +5422,10 @@
     if (els.sort) els.sort.value = '';
     updateSourceUI();
     const found = findEntry(view.entryId);
-    if (next === 'catalog' && found && found.entry.inventoryOnly) {
+    if (view.source === 'catalog' && found && found.entry.inventoryOnly) {
+      view.entryId = CATALOG_DEFAULT_ENTRY;
+    }
+    if (next === 'inventory' && found && found.entry.catalogOnly) {
       view.entryId = DEFAULT_ENTRY;
     }
     if (view.mode === 'outfits') return;
@@ -4419,7 +5666,6 @@
       avatar.loaded = true;
       if (showError) toastError(res && res.error);
       renderAvatarDependent();
-      updateEditBar();
       return false;
     }
     const serverAssets = Array.isArray(res.assets) ? res.assets : [];
@@ -4438,8 +5684,6 @@
       avatar.bodyColors = cloneBodyColors(serverColors);
       avatar.scales = cloneScales(serverScales);
       avatar.emotes = cloneEmotes(serverEmotes);
-      avatar.undoStack = [];
-      avatar.redoStack = [];
     } else {
       if (!avatar.bodyColors) avatar.bodyColors = cloneBodyColors(serverColors);
       if (!avatar.scales) avatar.scales = cloneScales(serverScales);
@@ -4449,7 +5693,6 @@
     avatar.loaded = true;
     renderAvatarDependent();
     updateTypeToggle();
-    updateEditBar();
     schedulePreviewRender(true);
     return true;
   }
@@ -4484,8 +5727,49 @@
     return max;
   }
 
+  async function resolveAssetEntriesByIds(rawIds) {
+    const ids = Array.from(new Set((rawIds || []).map(Number).filter((id) => id > 0)));
+    if (!ids.length) return [];
+    const byId = new Map();
+    const res = await send({ type: 'catalogDetails', ids });
+    if (res && res.ok && Array.isArray(res.items)) {
+      for (const item of res.items) {
+        const id = Number(item && item.id);
+        if (!id) continue;
+        byId.set(id, {
+          id,
+          name: item.name || '',
+          type: item.assetType || '',
+          typeId: Number(item.assetTypeId) || 0,
+          meta: null
+        });
+      }
+    }
+    const missing = ids.filter((id) => !byId.has(id));
+    await Promise.all(missing.map(async (id) => {
+      const one = await send({ type: 'lookupItem', id, kind: 'asset' });
+      if (!one || !one.ok || !one.item) return;
+      byId.set(id, {
+        id,
+        name: one.item.name || '',
+        type: one.item.assetType || '',
+        typeId: Number(one.item.assetTypeId) || 0,
+        meta: null
+      });
+    }));
+    return ids.map((id) => byId.get(id)).filter(Boolean).filter((asset) => isSupportedAsset(asset.type, asset.typeId));
+  }
+
   async function resolveCardAssets(item) {
-    if (isBundleCard(item) && !cardAssetsOf(item).length) {
+    const rawIds = Array.isArray(item && item.assetIds) ? item.assetIds : [];
+    if (rawIds.length) {
+      const assets = await resolveAssetEntriesByIds(rawIds);
+      if (assets.length) {
+        bundleAssetCache.set(Number(item.id), assets);
+        return assets;
+      }
+    }
+    if (isBundleCard(item) && !cardAssetsOf(item).length && !rawIds.length) {
       const res = await send({ type: 'lookupItem', id: Number(item.id), kind: 'bundle' });
       if (res && res.ok && res.item) {
         const assets = cardAssetsOf(res.item).map(normalizeAssetEntry).filter((asset) => isSupportedAsset(asset.type, asset.typeId));
@@ -4569,6 +5853,7 @@
 
   async function handleToggle(item) {
     if (!item) return;
+    if (isCatalogNonEquippable(item)) return;
     if (busy) {
       showToast('info', t('statusProcessing'));
       return;
@@ -4626,27 +5911,31 @@
     }
   }
 
-  async function saveDraft() {
-    if (busy || avatar.saving) return;
-    if (!hasDraftChanges()) {
-      showToast('info', t('statusNoChanges'));
+  async function runAutoSave() {
+    if (!user || !avatar.loaded) return;
+    if (busy) {
+      scheduleAutoSave(250);
       return;
     }
+    if (avatar.saving || !hasDraftChanges()) return;
     avatar.saving = true;
-    updateEditBar();
-    showToast('info', t('statusSaving'));
+    const sentType = avatar.avatarType;
+    const sentColors = normalizeBodyColors(avatar.bodyColors);
+    const sentScales = normalizeScales(avatar.scales);
+    const sentEmotes = cloneEmotes(avatar.emotes);
     const payload = buildSavePayload();
+    const sentAssets = cloneAssets(avatar.assets);
     const res = await send({
       type: 'saveAvatarDraft',
       assets: payload,
-      playerAvatarType: avatar.avatarType,
-      bodyColors: normalizeBodyColors(avatar.bodyColors),
-      scales: normalizeScales(avatar.scales),
-      emotes: cloneEmotes(avatar.emotes)
+      playerAvatarType: sentType,
+      bodyColors: sentColors,
+      scales: sentScales,
+      emotes: sentEmotes
     });
     avatar.saving = false;
+    if (!avatar.loaded) return;
     if (!res || !res.ok) {
-      updateEditBar();
       if (res && Array.isArray(res.items) && res.items.length) {
         showToast('error', t('errSaveItems', { items: res.items.join('；') }));
       } else {
@@ -4654,24 +5943,32 @@
       }
       return;
     }
-    avatar.savedAssets = cloneAssets(avatar.assets);
-    avatar.savedAvatarType = normalizeAvatarType(res.playerAvatarType || avatar.avatarType);
+    const changedDuring = semanticSignature(avatar.assets) !== semanticSignature(sentAssets)
+      || avatar.avatarType !== sentType
+      || !sameBodyColors(avatar.bodyColors, sentColors)
+      || !sameScales(avatar.scales, sentScales)
+      || !sameEmotes(avatar.emotes, sentEmotes);
+    avatar.savedAssets = cloneAssets(sentAssets);
+    avatar.savedAvatarType = normalizeAvatarType(res.playerAvatarType || sentType);
+    avatar.savedBodyColors = normalizeBodyColors(res.bodyColors || sentColors);
+    avatar.savedScales = normalizeScales(res.scales || sentScales);
+    avatar.savedEmotes = cloneEmotes(res.emotes != null ? res.emotes : sentEmotes);
+    setPreviewStatus(true);
+    if (changedDuring) {
+      scheduleAutoSave(60);
+      return;
+    }
     avatar.avatarType = avatar.savedAvatarType;
-    avatar.savedBodyColors = normalizeBodyColors(res.bodyColors || avatar.bodyColors);
-    avatar.savedScales = normalizeScales(res.scales || avatar.scales);
-    avatar.savedEmotes = cloneEmotes(res.emotes != null ? res.emotes : avatar.emotes);
     avatar.bodyColors = cloneBodyColors(avatar.savedBodyColors);
     avatar.scales = cloneScales(avatar.savedScales);
     avatar.emotes = cloneEmotes(avatar.savedEmotes);
-    avatar.undoStack = [];
-    avatar.redoStack = [];
-    scaleDragSnapshot = null;
     updateTypeToggle();
-    updateEditBar();
     renderAvatarDependent();
-
-    showToast('success', t('statusSaved'));
-    send({ type: 'redraw' });
+    await send({ type: 'redraw' });
+    if (hasDraftChanges()) {
+      scheduleAutoSave(60);
+      return;
+    }
     schedulePreviewRender(true);
   }
 
@@ -4796,14 +6093,19 @@
       head.className = 'acsh-adjust-group-head';
       head.textContent = t(group === 'position' ? 'adjustPosition' : (group === 'rotation' ? 'adjustRotation' : 'adjustScale'));
       groupEl.appendChild(head);
-      for (const axis of ['X', 'Y', 'Z']) {
-        const limit = bounds[group][axis];
-        const value = clampAdjustValue(Number(values[group][axis]), limit.min, limit.max);
+      const axes = group === 'scale' ? ['uniform'] : ['X', 'Y', 'Z'];
+      for (const axis of axes) {
+        const limit = group === 'scale' ? bounds.scale.uniform : bounds[group][axis];
+        const rawValue = group === 'scale'
+          ? (Number(values.scale.X) + Number(values.scale.Y) + Number(values.scale.Z)) / 3
+          : Number(values[group][axis]);
+        const value = clampAdjustValue(rawValue, limit.min, limit.max);
         const row = document.createElement('div');
         row.className = 'acsh-adjust-row';
         const axisLabel = document.createElement('span');
         axisLabel.className = 'acsh-adjust-axis';
-        axisLabel.textContent = axis;
+        axisLabel.textContent = axis === 'uniform' ? 'XYZ' : axis;
+        const key = group + '.' + axis;
         const range = document.createElement('input');
         range.type = 'range';
         range.className = 'acsh-adjust-range';
@@ -4811,7 +6113,7 @@
         range.max = String(limit.max);
         range.step = String(base.step);
         range.value = String(value);
-        range.dataset.adjustKey = group + '.' + axis;
+        range.dataset.adjustKey = key;
         const number = document.createElement('input');
         number.type = 'number';
         number.className = 'acsh-adjust-num';
@@ -4819,7 +6121,7 @@
         number.max = String(limit.max);
         number.step = String(base.step);
         number.value = formatAdjustValue(value, base.digits);
-        number.dataset.adjustKey = group + '.' + axis;
+        number.dataset.adjustKey = key;
         range.addEventListener('input', () => {
           number.value = formatAdjustValue(Number(range.value), base.digits);
           previewAdjustLive();
@@ -4861,12 +6163,20 @@
       const axis = parts[1];
       if (!values[group] || !axis) return;
       const base = ADJUST_DEFAULTS[group];
-      const limit = adjustBounds && adjustBounds[group] && adjustBounds[group][axis];
+      const limit = axis === 'uniform'
+        ? (adjustBounds && adjustBounds.scale && adjustBounds.scale.uniform)
+        : (adjustBounds && adjustBounds[group] && adjustBounds[group][axis]);
       let value = Number(range.value);
       if (!Number.isFinite(value)) value = base.neutral;
       if (limit) value = clampAdjustValue(value, limit.min, limit.max);
       value = base.digits > 0 ? Number(value.toFixed(base.digits)) : Math.round(value);
-      values[group][axis] = value;
+      if (axis === 'uniform') {
+        values.scale.X = value;
+        values.scale.Y = value;
+        values.scale.Z = value;
+      } else {
+        values[group][axis] = value;
+      }
     });
     return values;
   }
@@ -4902,9 +6212,10 @@
     if (!els.adjustBody || !adjustBounds) return;
     for (const group of ['position', 'rotation', 'scale']) {
       const base = ADJUST_DEFAULTS[group];
-      for (const axis of ['X', 'Y', 'Z']) {
+      const axes = group === 'scale' ? ['uniform'] : ['X', 'Y', 'Z'];
+      for (const axis of axes) {
         const key = group + '.' + axis;
-        const limit = adjustBounds[group][axis];
+        const limit = axis === 'uniform' ? adjustBounds.scale.uniform : adjustBounds[group][axis];
         const value = clampAdjustValue(base.neutral, limit.min, limit.max);
         const range = els.adjustBody.querySelector(`input[type="range"][data-adjust-key="${key}"]`);
         const number = els.adjustBody.querySelector(`input[type="number"][data-adjust-key="${key}"]`);
@@ -4982,12 +6293,32 @@
   }
 
   function bindEvents() {
+    if (els.userBtn) {
+      els.userBtn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        setAccountMenu(!accountMenuOpen);
+      });
+    }
+    if (els.accountAdd) {
+      els.accountAdd.addEventListener('click', (event) => {
+        event.stopPropagation();
+        openAddAccount();
+      });
+    }
+    app.addEventListener('click', (event) => {
+      if (accountMenuOpen && !event.target.closest('#acsh-user')) setAccountMenu(false);
+    });
+
     els.gridScroll.addEventListener('scroll', () => {
       const key = cacheKeyForCurrent();
       if (key) scrollPositions.set(key, els.gridScroll.scrollTop);
     }, { passive: true });
 
     els.nav.addEventListener('click', (event) => {
+      if (event.target.closest('#acsh-nav-cart')) {
+        openCartModal();
+        return;
+      }
       const toggle = event.target.closest('[data-group-toggle]');
       if (toggle) {
         const id = toggle.getAttribute('data-group-toggle');
@@ -5052,7 +6383,8 @@
     });
 
     els.grid.addEventListener('click', (event) => {
-      if (event.target.closest('.acsh-card-buy')) return;
+      if (event.target.closest('.acsh-card-actions')) return;
+      if (view.source === 'catalog') return;
       const card = event.target.closest('.acsh-card');
       if (!card) return;
       const item = gridState.items[Number(card.dataset.index)];
@@ -5061,7 +6393,8 @@
 
     els.grid.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter' && event.key !== ' ') return;
-      if (event.target.closest('.acsh-card-buy')) return;
+      if (event.target.closest('.acsh-card-actions')) return;
+      if (view.source === 'catalog') return;
       const card = event.target.closest('.acsh-card');
       if (!card) return;
       event.preventDefault();
@@ -5107,10 +6440,6 @@
       const btn = event.target.closest('[data-view]');
       if (btn) setPreviewMode(btn.getAttribute('data-view'));
     });
-    els.undoBtn.addEventListener('click', undoDraft);
-    els.redoBtn.addEventListener('click', redoDraft);
-    els.resetBtn.addEventListener('click', resetDraft);
-    els.saveBtn.addEventListener('click', saveDraft);
 
     app.querySelector('#acsh-batch-btn').addEventListener('click', () => {
       openModal('');
@@ -5121,6 +6450,21 @@
     els.modal.addEventListener('click', (event) => {
       if (event.target === els.modal) closeModal();
     });
+    if (els.cartClose) els.cartClose.addEventListener('click', closeCartModal);
+    if (els.cartModal) {
+      els.cartModal.addEventListener('click', (event) => {
+        if (event.target === els.cartModal) closeCartModal();
+      });
+    }
+    if (els.cartBuyAll) els.cartBuyAll.addEventListener('click', purchaseCartAll);
+    if (els.buyClose) els.buyClose.addEventListener('click', closeBuyModal);
+    if (els.buyModal) {
+      els.buyModal.addEventListener('click', (event) => {
+        if (event.target === els.buyModal) closeBuyModal();
+      });
+    }
+    if (els.buyCancel) els.buyCancel.addEventListener('click', closeBuyModal);
+    if (els.buyConfirm) els.buyConfirm.addEventListener('click', confirmBuyModal);
     els.modalWear.addEventListener('click', () => {
       const parsed = parseIdInput(els.modalInput.value);
       if (!parsed.ids.length) {
@@ -5193,23 +6537,29 @@
     updateSearchClear();
 
     loadAvatarRules();
-    const statusPromise = send({ type: 'status' });
-    const catalogPromise = loadCurrent(true);
 
-    const status = await statusPromise;
+    const status = await send({ type: 'status' });
     if (status && status.ok && status.user) {
       user = status.user;
+      loadOwnedCache(user.id);
+      loadCart(user.id, false);
       updateUserChip();
       applyStaticTexts();
-            loadAvatar(false);
+      renderNav();
+      requestSavedAvatarRender('3d').catch(() => {});
+      const avatarPromise = loadAvatar(false);
+      await loadCurrent(true);
+      await avatarPromise;
     } else {
       user = null;
+      loadOwnedCache(0);
+      loadCart(0, false);
       updateUserChip();
       applyStaticTexts();
       toastError(status && status.error);
+      await loadCurrent(true);
     }
 
-    await catalogPromise;
     ensureThumbs(gridState.items);
   }
 
@@ -5235,9 +6585,18 @@
     clearTimeout(toastTimer);
     clearTimeout(searchTimer);
     clearTimeout(previewTimer);
+    thumbRetryTimers.forEach((timer) => clearTimeout(timer));
+    thumbRetryTimers.clear();
     if (scrollRaf) cancelAnimationFrame(scrollRaf);
     destroyModelViewer();
     modalOpen = false;
+    accountMenuOpen = false;
+    accountListLoading = false;
+    accountListLoaded = false;
+    accountList = [];
+    activeAccountId = '';
+    accountSwitchBusy = false;
+    thumbRetryCounts.clear();
     adjustOpen = false;
     adjustAssetId = 0;
     adjustBounds = null;
@@ -5245,12 +6604,19 @@
     avatar.saving = false;
     previewReq += 1;
     previewBgReq += 1;
+    clearTimeout(autoSaveTimer);
+    autoSaveTimer = 0;
+    cartBuying = false;
+    cartPricesLoading = false;
+    cartPriceSeq += 1;
+    robuxBalanceLoading = false;
+    robuxBalanceSeq += 1;
+    purchaseBusy = false;
+    pendingBuy = null;
     previewBase = '';
     previewUrl = '';
     previewLoading = false;
     previewMode = '3d';
-    renderCache.clear();
-    renderCacheKeys.length = 0;
     app = null;
     els = {};
     gridState.reqId += 1;
@@ -5274,8 +6640,6 @@
     avatar.savedAssets = [];
     avatar.avatarType = 'R15';
     avatar.savedAvatarType = 'R15';
-    avatar.undoStack = [];
-    avatar.redoStack = [];
     avatar.loaded = false;
     avatar.bodyColors = null;
     avatar.savedBodyColors = null;
@@ -5283,7 +6647,6 @@
     avatar.savedScales = null;
     avatar.emotes = [];
     avatar.savedEmotes = [];
-    scaleDragSnapshot = null;
     skinPart = 'all';
     animCategory = 'full';
     emoteSlot = null;
@@ -5309,27 +6672,21 @@
   }
 
   document.addEventListener('keydown', (event) => {
-    if (!mounted || !app) return;
-    if (event.key === 'Escape') {
-      if (adjustOpen && els.adjustModal) closeAdjustModal(true);
-      else if (modalOpen && els.modal) closeModal();
-      else if (outfitPopOpen) closeOutfitPopover();
-      else if (outfitPickMode) exitOutfitPickMode();
-      return;
-    }
-    const target = event.target;
-    const editable = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable);
-    if (editable) return;
-    if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
-    const key = String(event.key || '').toLowerCase();
-    if (key === 'z') {
-      event.preventDefault();
-      if (event.shiftKey) redoDraft();
-      else undoDraft();
-    } else if (key === 'y') {
-      event.preventDefault();
-      redoDraft();
-    }
+    if (!mounted || !app || event.key !== 'Escape') return;
+    if (adjustOpen && els.adjustModal) closeAdjustModal(true);
+    else if (els.buyModal && !els.buyModal.hidden) closeBuyModal();
+    else if (els.cartModal && !els.cartModal.hidden) closeCartModal();
+    else if (modalOpen && els.modal) closeModal();
+    else if (outfitPopOpen) closeOutfitPopover();
+    else if (outfitPickMode) exitOutfitPickMode();
+  });
+
+  window.addEventListener('storage', (event) => {
+    if (!mounted || !user) return;
+    if (event.key === officialCartStorageKey(user.id)) syncCartFromOfficial();
+  });
+  window.addEventListener('focus', () => {
+    if (mounted && user) syncCartFromOfficial();
   });
 
   if (document.readyState === 'loading') {

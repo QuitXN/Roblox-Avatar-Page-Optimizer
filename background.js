@@ -4,15 +4,16 @@ const AUTH_API = 'https://auth.roblox.com';
 const ECONOMY_API = 'https://economy.roblox.com';
 const CATALOG_API = 'https://catalog.roblox.com';
 const THUMB_API = 'https://thumbnails.roblox.com';
-const INVENTORY_API = 'https://inventory.roblox.com';
+const ACCOUNT_API = 'https://apis.roblox.com/account-switcher/v1';
+const MARKETPLACE_SALES_API = 'https://apis.roblox.com/marketplace-sales';
 
 const MAX_ACCESSORY_POOL = 10;
 const MAX_CLOTHING_POOL = 10;
 const MAX_MAKEUP_OTHER = 6;
 const LIMIT_MESSAGE = '请检测是否达到上限';
 const LIMIT_CLOTHING = '服装池已叠满';
-const LIMIT_ACCESSORY = '饰品池已叠满';
-const LIMIT_BOTH = '服装池和饰品池均已叠满';
+const LIMIT_ACCESSORY = '配饰池已叠满';
+const LIMIT_BOTH = '服装池和配饰池均已叠满';
 const LIMIT_EYEBROW = '眉毛最多只能装备 1 个';
 const LIMIT_EYELASH = '睫毛最多只能装备 1 个';
 const LIMIT_MAKEUP = '其他妆容最多只能装备 6 个';
@@ -76,13 +77,14 @@ const ACCESSORY_TYPES = new Set([
   'FrontAccessory',
   'BackAccessory',
   'WaistAccessory',
+  'Gear',
   'EyebrowAccessory',
   'EyelashAccessory',
   'FaceMakeup',
   'LipMakeup',
   'EyeMakeup'
 ]);
-const ACCESSORY_TYPE_IDS = new Set([8, 41, 42, 43, 44, 45, 46, 47, 76, 77, 88, 89, 90]);
+const ACCESSORY_TYPE_IDS = new Set([8, 19, 41, 42, 43, 44, 45, 46, 47, 76, 77, 88, 89, 90]);
 
 const CLOTHING_TYPES = new Set([
   'Hair',
@@ -109,6 +111,7 @@ const ALLOWED_ASSET_TYPES = new Set([
   'FrontAccessory',
   'BackAccessory',
   'WaistAccessory',
+  'Gear',
   'EyebrowAccessory',
   'EyelashAccessory',
   'FaceMakeup',
@@ -126,7 +129,7 @@ const ALLOWED_ASSET_TYPES = new Set([
 ]);
 const ALLOWED_ASSET_TYPE_IDS = new Set([
   8, 41, 42, 43, 44, 45, 46, 47, 76, 77, 88, 89, 90,
-  64, 65, 66, 67, 68, 69, 70, 71, 72
+  64, 65, 66, 67, 68, 69, 70, 71, 72, 19
 ]);
 
 const BACKGROUND_TYPES = new Set(['AvatarBackground']);
@@ -142,16 +145,20 @@ const BODY_COLOR_KEYS = ['headColor', 'torsoColor', 'leftArmColor', 'rightArmCol
 const DEFAULT_SCALES = { height: 1, width: 1, head: 1, depth: 1, proportion: 0, bodyType: 0 };
 const RENDER_CACHE_TTL = 2 * 60 * 1000;
 const renderCache = new Map();
-const inventoryBundleCache = new Map();
-const INVENTORY_PAGE_LIMIT = 100;
+const savedAvatarCache = new Map();
+const renderInFlight = new Map();
+let renderSeq = 0;
+let renderCooldownUntil = 0;
+let lastDraftRenderAt = 0;
+const DRAFT_RENDER_MIN_GAP = 1200;
+let renderCooldownStep = 0;
+const avatarInventoryCache = new Map();
 const INVENTORY_MAX_PAGES = 8;
 const INVENTORY_CACHE_TTL = 15 * 60 * 1000;
-const inventoryCache = new Map();
-const inventoryAllCache = new Map();
-let inventoryMultiDisabled = false;
 
 const thumbCache = new Map();
 const outfitThumbCache = new Map();
+const ownedBundleCache = new Map();
 let csrfToken = null;
 let avatarRulesCache = null;
 let renderBaseCache = null;
@@ -397,7 +404,14 @@ function normalizeCatalogItem(raw) {
     priceStatus: status,
     creatorName: String(raw.creatorName || (raw.creator && raw.creator.name) || ''),
     favoriteCount: Number(raw.favoriteCount) || 0,
-    description: String(raw.description || '')
+    description: String(raw.description || ''),
+    owned: raw.owned === true || raw.owned === 'true',
+    totalQuantity: Number(raw.totalQuantity) || 0,
+    quantityLimitPerUser: raw.quantityLimitPerUser != null && raw.quantityLimitPerUser !== ''
+      ? Number(raw.quantityLimitPerUser)
+      : null,
+    itemRestrictions: Array.isArray(raw.itemRestrictions) ? raw.itemRestrictions.map(String) : [],
+    collectibleItemId: raw.collectibleItemId ? String(raw.collectibleItemId) : null
   };
 }
 
@@ -563,6 +577,335 @@ async function fetchCurrentAssets() {
   return model.assets;
 }
 
+async function fetchCatalogWithRetry(url) {
+  let res = null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    res = await fetchWithTimeout(url, {
+      credentials: 'include',
+      headers: { accept: 'application/json' }
+    });
+    if (res.status !== 429 || attempt === 2) return res;
+    await new Promise((resolve) => setTimeout(resolve, 600 * (attempt + 1)));
+  }
+  return res;
+}
+
+function makeIdempotencyKey() {
+  if (globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID();
+  }
+  return 'acsh-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+}
+
+function purchaseErrorRaw(data) {
+  if (!data || typeof data !== 'object') return String(data || '');
+  return [
+    data.errorMessage,
+    data.purchaseResult,
+    data.message,
+    errorDetail(data)
+  ].filter(Boolean).join(' ');
+}
+
+function purchaseErrorText(data, status) {
+  const detail = errorDetail(data);
+  const raw = data && typeof data === 'object'
+    ? String(data.errorMessage || data.purchaseResult || data.message || '')
+    : '';
+  const text = [raw, detail].filter(Boolean).join(' ');
+  if (status === 429 || /Flooded|TooMany|429/i.test(text)) return '购买请求过快，请稍后重试';
+  if (/Insufficient|Balance|Funds/i.test(text)) return 'Robux 不足';
+  if (/Price|Changed/i.test(text)) return '商品价格已变化，请重试';
+  if (/AlreadyOwned|AlreadyOwnedByUser/i.test(text)) return '你已拥有该物品';
+  if (/Exhaust|Sold|Stock|Quantity/i.test(text)) return '已达到购买上限或商品已售罄';
+  if (/NotForSale|OffSale|Off Sale/i.test(text)) return '商品当前未在售';
+  if (/NotEnough|CannotPurchase|Forbidden|Unauthorized/i.test(text)) return '无法购买该商品，请确认登录状态';
+  if (text) return '购买失败：' + text;
+  return '购买失败 (HTTP ' + status + ')';
+}
+
+function isRepeatableCatalogMeta(meta) {
+  if (!meta) return false;
+  const total = Number(meta.totalQuantity) || 0;
+  if (total <= 0) return false;
+  const limit = meta.quantityLimitPerUser;
+  if (limit == null || limit === '') return true;
+  const n = Number(limit);
+  return !Number.isFinite(n) || n <= 0 || n > 1;
+}
+
+async function fetchCatalogItemMeta(kind, id) {
+  try {
+    const itemType = kind === 'bundle' ? 'Bundle' : 'Asset';
+    const res = await fetchWithTimeout(CATALOG_API + '/v1/catalog/items/' + id + '/details?itemType=' + itemType, {
+      credentials: 'include'
+    });
+    if (!res.ok) return null;
+    const data = await readJson(res);
+    if (!data) return null;
+    return {
+      owned: typeof data.owned === 'boolean' ? data.owned : null,
+      totalQuantity: Number(data.totalQuantity) || 0,
+      quantityLimitPerUser: data.quantityLimitPerUser != null && data.quantityLimitPerUser !== ''
+        ? Number(data.quantityLimitPerUser)
+        : null
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+async function fetchItemOwnedByUser(userId, kind, id) {
+  try {
+    const itemType = kind === 'bundle' ? 'Bundle' : 'Asset';
+    const res = await fetchWithTimeout('https://inventory.roblox.com/v1/users/' + userId + '/items/' + itemType + '/' + id + '/is-owned', {
+      credentials: 'include'
+    });
+    if (!res.ok) return null;
+    const data = await readJson(res);
+    if (typeof data === 'boolean') return data;
+    if (data && typeof data.owned === 'boolean') return data.owned;
+    if (data === 'true' || data === 'false') return data === 'true';
+    return null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function fetchCatalogPurchaseInfo(kind, id) {
+  if (kind === 'bundle') {
+    const res = await fetchWithTimeout(CATALOG_API + '/v1/bundles/' + id + '/details', {
+      credentials: 'include'
+    });
+    if (!res.ok) throw new Error('读取商品信息失败 (HTTP ' + res.status + ')');
+    const data = await readJson(res);
+    if (!data) throw new Error('读取商品信息失败');
+    const detail = data.collectibleItemDetail || {};
+    const product = data.product || {};
+    const creator = data.creator || {};
+    const rawPrice = product.priceInRobux != null ? product.priceInRobux : (data.price != null ? data.price : detail.price);
+    const price = Number(rawPrice);
+    return {
+      collectibleItemId: String(detail.collectibleItemId || detail.CollectibleItemId || ''),
+      collectibleProductId: String(detail.collectibleProductId || detail.CollectibleProductId || ''),
+      price: Number.isFinite(price) ? price : null,
+      isForSale: data.isForSale !== false && data.IsForSale !== false && product.isForSale !== false,
+      sellerId: Number(creator.id != null ? creator.id : (data.creatorTargetId != null ? data.creatorTargetId : 0)),
+      sellerType: String(creator.type || data.creatorType || 'User').toLowerCase() === 'group' ? 'Group' : 'User',
+      productId: Number(product.id || 0) || 0,
+      name: String(data.name || '')
+    };
+  }
+  const res = await fetchWithTimeout(ECONOMY_API + '/v2/assets/' + id + '/details', {
+    credentials: 'include'
+  });
+  if (!res.ok) throw new Error('读取商品信息失败 (HTTP ' + res.status + ')');
+  const data = await readJson(res);
+  if (!data) throw new Error('读取商品信息失败');
+  const creator = data.Creator || {};
+  const price = data.PriceInRobux != null ? Number(data.PriceInRobux) : NaN;
+  return {
+    collectibleItemId: String(data.CollectibleItemId || ''),
+    collectibleProductId: String(data.CollectibleProductId || ''),
+    price: Number.isFinite(price) ? price : null,
+    isForSale: data.IsForSale !== false,
+    sellerId: Number(creator.CreatorTargetId != null ? creator.CreatorTargetId : (data.CreatorTargetId || 0)),
+    sellerType: String(creator.CreatorType || data.CreatorType || 'User').toLowerCase() === 'group' ? 'Group' : 'User',
+    productId: Number(data.ProductId || 0) || 0,
+    name: String(data.Name || '')
+  };
+}
+
+async function purchaseCatalogItem(msg) {
+  try {
+    const kind = msg.kind === 'bundle' ? 'bundle' : 'asset';
+    const id = Number(msg.id);
+    if (!Number.isInteger(id) || id <= 0) return { ok: false, error: '缺少商品 ID' };
+    let userId = Number(msg.userId) || 0;
+    if (!userId) {
+      const me = await getMe();
+      userId = Number(me && me.id) || 0;
+    }
+    if (!userId) return { ok: false, error: '未登录 Roblox，请先登录' };
+    const meta = await fetchCatalogItemMeta(kind, id);
+    const repeatable = meta ? isRepeatableCatalogMeta(meta) : Boolean(msg.repeatable);
+    let owned = await fetchItemOwnedByUser(userId, kind, id);
+    if (owned == null && meta && meta.owned != null) owned = meta.owned;
+    if (owned === true && !repeatable) {
+      return { ok: false, alreadyOwned: true, error: '你已拥有该物品' };
+    }
+    const info = await fetchCatalogPurchaseInfo(kind, id);
+    if (info.price == null) return { ok: false, error: '无法读取商品价格' };
+    if (msg.expectedPrice != null && Number.isFinite(Number(msg.expectedPrice)) && info.price !== Number(msg.expectedPrice)) {
+      return { ok: false, changed: true, price: info.price, error: '商品价格已变化，请重试' };
+    }
+    if (!info.isForSale) return { ok: false, error: '商品当前未在售' };
+    const failureResult = (data, status) => {
+      if (/AlreadyOwned|AlreadyOwnedByUser/i.test(purchaseErrorRaw(data))) {
+        return { ok: false, alreadyOwned: true, error: '你已拥有该物品' };
+      }
+      return { ok: false, error: purchaseErrorText(data || {}, status) };
+    };
+    let url = '';
+    let body = null;
+    if (info.collectibleItemId && info.collectibleProductId && info.sellerId) {
+      url = MARKETPLACE_SALES_API + '/v1/item/' + encodeURIComponent(info.collectibleItemId) + '/purchase-item';
+      body = {
+        collectibleItemId: info.collectibleItemId,
+        collectibleProductId: info.collectibleProductId,
+        expectedCurrency: 1,
+        expectedPrice: info.price,
+        expectedPurchaserId: String(userId),
+        expectedPurchaserType: 'User',
+        expectedSellerId: info.sellerId,
+        expectedSellerType: info.sellerType,
+        idempotencyKey: makeIdempotencyKey()
+      };
+    } else if (info.productId && info.sellerId) {
+      url = ECONOMY_API + '/v1/purchases/products/' + info.productId;
+      body = {
+        expectedCurrency: 1,
+        expectedPrice: info.price,
+        expectedSellerId: info.sellerId
+      };
+    } else {
+      return { ok: false, error: '该商品不支持直接购买' };
+    }
+    let res = await postJson(url, body);
+    let data = await readJson(res);
+    if (res.status === 429 && info.collectibleItemId) {
+      await wait(600);
+      res = await postJson(url, body);
+      data = await readJson(res);
+    }
+    if (!res.ok) return failureResult(data, res.status);
+    if (data && data.pending === true) return { ok: false, pending: true, error: '购买处理中，请稍后查看库存' };
+    if (!data || (data.purchased !== true && data.success !== true)) {
+      return failureResult(data, res.status);
+    }
+    avatarInventoryCache.clear();
+    ownedBundleCache.clear();
+    return { ok: true, purchased: true, repeatable };
+  } catch (e) {
+    return { ok: false, error: (e && e.message) || '购买失败，请重试' };
+  }
+}
+
+async function fetchRobuxBalance(userId) {
+  try {
+    let uid = Number(userId) || 0;
+    if (!uid) {
+      const me = await getMe();
+      uid = Number(me && me.id) || 0;
+    }
+    if (!uid) return { ok: false, error: '未登录 Roblox' };
+    const res = await fetchWithTimeout(ECONOMY_API + '/v1/users/' + uid + '/currency', {
+      credentials: 'include',
+      cache: 'no-store'
+    });
+    if (!res.ok) return { ok: false, error: '获取余额失败 (HTTP ' + res.status + ')' };
+    const data = await readJson(res);
+    const robux = Number(data && data.robux);
+    if (!Number.isFinite(robux)) return { ok: false, error: '无法读取余额' };
+    return { ok: true, robux };
+  } catch (e) {
+    return { ok: false, error: (e && e.message) || '获取余额失败' };
+  }
+}
+
+async function fetchCartItemDetail(kind, id) {
+  const itemType = kind === 'bundle' ? 'Bundle' : 'Asset';
+  try {
+    const res = await fetchWithTimeout(CATALOG_API + '/v1/catalog/items/' + id + '/details?itemType=' + itemType, {
+      credentials: 'include'
+    });
+    if (res.ok) {
+      const data = await readJson(res);
+      if (data) {
+        let price = data.lowestPrice != null ? Number(data.lowestPrice) : (data.price != null ? Number(data.price) : NaN);
+        if (!Number.isFinite(price) && /free/i.test(String(data.priceStatus || ''))) price = 0;
+        const status = typeof data.priceStatus === 'string'
+          ? data.priceStatus
+          : (data.isOffSale === true || data.isPurchasable === false ? 'Off Sale' : '');
+        return {
+          id,
+          kind,
+          itemType,
+          name: String(data.name || ''),
+          price: Number.isFinite(price) ? price : null,
+          lowestPrice: data.lowestPrice != null ? Number(data.lowestPrice) : (Number.isFinite(price) ? price : null),
+          lowestResalePrice: data.lowestResalePrice != null ? Number(data.lowestResalePrice) : 0,
+          priceStatus: status,
+          creatorName: String(data.creatorName || (data.creator && data.creator.name) || ''),
+          isOffSale: data.isOffSale === true || data.isPurchasable === false,
+          hasResellers: data.hasResellers === true,
+          itemRestrictions: Array.isArray(data.itemRestrictions) ? data.itemRestrictions.map(String) : [],
+          collectibleItemId: data.collectibleItemId ? String(data.collectibleItemId) : null,
+          totalQuantity: Number(data.totalQuantity) || 0,
+          unitsAvailableForConsumption: data.unitsAvailableForConsumption != null ? Number(data.unitsAvailableForConsumption) : 0,
+          quantityLimitPerUser: data.quantityLimitPerUser != null && data.quantityLimitPerUser !== ''
+            ? Number(data.quantityLimitPerUser)
+            : null,
+          assetType: data.assetType != null ? data.assetType : (data.assetTypeId != null ? data.assetTypeId : undefined),
+          bundleType: data.bundleType != null ? data.bundleType : undefined
+        };
+      }
+    }
+  } catch (e) {}
+  try {
+    const info = await fetchCatalogPurchaseInfo(kind, id);
+    if (info) {
+      return {
+        id,
+        kind,
+        itemType,
+        name: info.name || '',
+        price: info.price,
+        lowestPrice: info.price,
+        lowestResalePrice: 0,
+        priceStatus: info.isForSale === false ? 'Off Sale' : (info.price === 0 ? 'Free' : ''),
+        creatorName: '',
+        isOffSale: info.isForSale === false,
+        hasResellers: false,
+        itemRestrictions: [],
+        collectibleItemId: info.collectibleItemId || null,
+        totalQuantity: 0,
+        unitsAvailableForConsumption: 0,
+        quantityLimitPerUser: null
+      };
+    }
+  } catch (e) {}
+  return null;
+}
+
+async function fetchCartItemDetails(items) {
+  const list = [];
+  const seen = new Set();
+  for (const raw of Array.isArray(items) ? items : []) {
+    const id = Number(raw && raw.id);
+    const kind = raw && raw.kind === 'bundle' ? 'bundle' : 'asset';
+    const key = kind + ':' + id;
+    if (!Number.isInteger(id) || id <= 0 || seen.has(key)) continue;
+    seen.add(key);
+    list.push({ id, kind });
+  }
+  const out = {};
+  if (!list.length) return { ok: true, items: out };
+  let next = 0;
+  const worker = async () => {
+    for (;;) {
+      const index = next;
+      next += 1;
+      if (index >= list.length) return;
+      const entry = list[index];
+      const detail = await fetchCartItemDetail(entry.kind, entry.id);
+      if (detail) out[entry.kind + ':' + entry.id] = detail;
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, list.length) }, worker));
+  return { ok: true, items: out };
+}
+
 async function catalogSearch(params) {
   const source = params || {};
   const assetTypeIds = Array.isArray(source.assetTypeIds)
@@ -585,10 +928,7 @@ async function catalogSearch(params) {
     if (source.cursor) qs.set('cursor', String(source.cursor));
     qs.set('limit', String(Number(source.limit) || 30));
     qs.set('SalesTypeFilter', '1');
-    const res = await fetchWithTimeout(CATALOG_API + '/v2/search/items/details?' + qs.toString(), {
-      credentials: 'include',
-      headers: { accept: 'application/json' }
-    });
+    const res = await fetchCatalogWithRetry(CATALOG_API + '/v2/search/items/details?' + qs.toString());
     if (res.status === 429) throw new Error('目录请求过快，请稍后重试');
     if (!res.ok) throw new Error('读取目录失败 (HTTP ' + res.status + ')');
     const data = await readJson(res);
@@ -616,10 +956,7 @@ async function catalogSearch(params) {
   }
   if (!qs.has('Limit')) qs.set('Limit', '30');
   if (!qs.has('SortType')) qs.set('SortType', source.keyword ? '0' : '2');
-  const res = await fetchWithTimeout(CATALOG_API + '/v1/search/items/details?' + qs.toString(), {
-    credentials: 'include',
-    headers: { accept: 'application/json' }
-  });
+  const res = await fetchCatalogWithRetry(CATALOG_API + '/v1/search/items/details?' + qs.toString());
   if (res.status === 429) throw new Error('目录请求过快，请稍后重试');
   if (!res.ok) throw new Error('读取目录失败 (HTTP ' + res.status + ')');
   const data = await readJson(res);
@@ -633,25 +970,34 @@ async function catalogSearch(params) {
   };
 }
 
-async function fetchInventoryType(userId, assetTypeId) {
-  const key = userId + ':' + assetTypeId;
-  const cached = inventoryCache.get(key);
+async function fetchAvatarInventoryCategory(userId, itemType, itemSubType, pageLimit) {
+  const uid = Number(userId) || 0;
+  const limit = Number(pageLimit) || 100;
+  const key = uid + ':' + String(itemType) + ':' + Number(itemSubType) + ':' + limit;
+  const cached = avatarInventoryCache.get(key);
   if (cached && Date.now() - cached.at < INVENTORY_CACHE_TTL) return cached.rows;
   const rows = [];
   const seen = new Set();
-  let cursor = '';
+  const seenTokens = new Set();
+  let pageToken = '';
   let page = 0;
   while (page < INVENTORY_MAX_PAGES) {
     const qs = new URLSearchParams();
-    qs.set('limit', String(INVENTORY_PAGE_LIMIT));
-    qs.set('sortOrder', 'Desc');
-    if (cursor) qs.set('cursor', cursor);
-    let res;
+    qs.set('sortOption', '1');
+    qs.set('pageLimit', String(limit));
+    if (pageToken) qs.set('pageToken', pageToken);
+    qs.set('itemCategories[0].ItemType', String(itemType));
+    qs.set('itemCategories[0].ItemSubType', String(itemSubType));
+    let res = null;
     try {
-      res = await fetchWithTimeout(INVENTORY_API + '/v2/users/' + userId + '/inventory/' + assetTypeId + '?' + qs.toString(), {
-        credentials: 'include',
-        headers: { accept: 'application/json' }
-      });
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        res = await fetchWithTimeout(AVATAR_API + '/v1/avatar-inventory?' + qs.toString(), {
+          credentials: 'include',
+          headers: { accept: 'application/json' }
+        });
+        if (res.status !== 429 || attempt === 2) break;
+        await new Promise((resolve) => setTimeout(resolve, 700 * (attempt + 1)));
+      }
     } catch (e) {
       if (page === 0) throw new Error('读取我的物品失败，请检查网络');
       break;
@@ -669,92 +1015,34 @@ async function fetchInventoryType(userId, assetTypeId) {
       break;
     }
     const data = await readJson(res);
-    const list = (data && data.data) || [];
-    for (const row of list) {
-      const assetId = Number(row && (row.assetId || row.id));
-      if (!assetId || seen.has(assetId)) continue;
-      seen.add(assetId);
+    const list = Array.isArray(data && data.avatarInventoryItems) ? data.avatarInventoryItems : [];
+    for (const raw of list) {
+      const id = Number(raw && raw.itemId);
+      if (!id || seen.has(id)) continue;
+      const category = (raw && raw.itemCategory) || {};
+      const subType = Number(category.itemSubType) || Number(itemSubType);
+      const detail = raw && raw.outfitDetail;
+      const assets = detail && Array.isArray(detail.assets)
+        ? detail.assets.map((item) => Number(item && item.id)).filter((n) => n > 0)
+        : [];
+      seen.add(id);
       rows.push({
-        assetId,
-        name: String((row && (row.assetName || row.name)) || ('#' + assetId)),
-        created: String((row && row.created) || '')
+        itemId: id,
+        name: String((raw && raw.itemName) || ('#' + id)),
+        created: String((raw && (raw.acquisitionTime || raw.lastEquipTime)) || ''),
+        subType,
+        assets,
+        hasOutfit: Boolean(detail)
       });
     }
-    const next = data && data.nextPageCursor;
-    if (!next || typeof next !== 'string') break;
-    cursor = next;
+    const next = data && data.nextPageToken;
+    if (!next || typeof next !== 'string' || seenTokens.has(next)) break;
+    seenTokens.add(next);
+    pageToken = next;
     page += 1;
   }
-  inventoryCache.set(key, { rows, at: Date.now() });
+  avatarInventoryCache.set(key, { rows, at: Date.now() });
   return rows;
-}
-
-async function fetchInventoryAllMulti(userId, typeIds) {
-  if (inventoryMultiDisabled || typeIds.length < 2) return null;
-  const uid = Number(userId);
-  const nameById = {};
-  const idByName = {};
-  for (const id of typeIds) {
-    const name = ASSET_TYPE_BY_ID[id];
-    if (!name) return null;
-    nameById[id] = name;
-    idByName[name] = id;
-  }
-  const cached = inventoryAllCache.get(uid);
-  if (cached && Date.now() - cached.at < INVENTORY_CACHE_TTL) {
-    const covered = typeIds.every((id) => cached.types.has(id));
-    if (covered) return cached.rows.filter((row) => typeIds.includes(row.typeId));
-  }
-  const rows = [];
-  const seen = new Set();
-  let cursor = '';
-  let page = 0;
-  try {
-    while (page < INVENTORY_MAX_PAGES) {
-      const qs = new URLSearchParams();
-      qs.set('limit', String(INVENTORY_PAGE_LIMIT));
-      qs.set('sortOrder', 'Desc');
-      qs.set('assetTypes', typeIds.map((id) => nameById[id]).join(','));
-      if (cursor) qs.set('cursor', cursor);
-      const res = await fetchWithTimeout(INVENTORY_API + '/v2/users/' + uid + '/inventory?' + qs.toString(), {
-        credentials: 'include',
-        headers: { accept: 'application/json' }
-      });
-      if (!res.ok) {
-        if ([400, 401, 403, 404].includes(res.status)) inventoryMultiDisabled = true;
-        return null;
-      }
-      const data = await readJson(res);
-      const list = (data && data.data) || [];
-      for (const row of list) {
-        const assetId = Number(row && (row.assetId || row.id));
-        if (!assetId || seen.has(assetId)) continue;
-        const rawType = row && (row.assetType != null ? row.assetType : (row.type != null ? row.type : (row.assetTypeId != null ? row.assetTypeId : row.typeId)));
-        let typeId = 0;
-        if (typeof rawType === 'number') typeId = rawType;
-        else if (typeof rawType === 'string') typeId = idByName[rawType] || Number(rawType) || 0;
-        else if (rawType && typeof rawType === 'object') typeId = Number(rawType.id) || idByName[rawType.name] || 0;
-        if (!typeId || !nameById[typeId]) return null;
-        seen.add(assetId);
-        rows.push({
-          assetId,
-          name: String((row && (row.assetName || row.name)) || ('#' + assetId)),
-          created: String((row && row.created) || ''),
-          typeId
-        });
-      }
-      const next = data && data.nextPageCursor;
-      if (!next || typeof next !== 'string') break;
-      cursor = next;
-      page += 1;
-    }
-  } catch (e) {
-    return null;
-  }
-  const types = new Set(rows.map((row) => row.typeId));
-  typeIds.forEach((id) => types.add(id));
-  inventoryAllCache.set(uid, { rows, types, at: Date.now() });
-  return rows.filter((row) => typeIds.includes(row.typeId));
 }
 
 async function runInventoryPool(tasks, limit) {
@@ -800,150 +1088,307 @@ async function fetchBundleAssetMap(bundleIds) {
   return map;
 }
 
-async function fetchInventoryBundles(userId, bundleTypeId) {
-  const key = userId + ':bundle:' + bundleTypeId;
-  const cached = inventoryBundleCache.get(key);
-  if (cached && Date.now() - cached.at < INVENTORY_CACHE_TTL) return cached.rows;
-  const rows = [];
+async function fetchRecentInventory(sortOption, cursor) {
+  const option = sortOption === 'recentEquipped' ? 'recentEquipped' : 'recentAdded';
+  const qs = new URLSearchParams();
+  qs.set('sortOption', option);
+  qs.set('pageLimit', '50');
+  if (cursor) qs.set('pageToken', String(cursor));
+  let res;
+  try {
+    res = await fetchWithTimeout(AVATAR_API + '/v1/avatar-inventory?' + qs.toString(), {
+      credentials: 'include',
+      headers: { accept: 'application/json' }
+    });
+  } catch (e) {
+    throw new Error('读取最近物品失败，请检查网络');
+  }
+  if (res.status === 401 || res.status === 403) throw new Error('无法读取最近物品，请确认已登录 Roblox');
+  if (res.status === 429) throw new Error('库存请求过快，请稍后重试');
+  if (!res.ok) throw new Error('读取最近物品失败 (HTTP ' + res.status + ')');
+  const data = await readJson(res);
+  const rawItems = Array.isArray(data && data.avatarInventoryItems) ? data.avatarInventoryItems : [];
+  const items = [];
   const seen = new Set();
-  let cursor = '';
-  let limit = '100';
-  let loaded = false;
-  let failStatus = 0;
-  for (let page = 0; page < INVENTORY_MAX_PAGES; page += 1) {
-    const requestPage = async () => {
-      const qs = new URLSearchParams();
-      qs.set('limit', limit);
-      if (cursor) qs.set('cursor', cursor);
-      return fetchWithTimeout(
-        CATALOG_API + '/v1/users/' + userId + '/bundles/' + bundleTypeId + '?' + qs.toString(),
-        { credentials: 'include', headers: { accept: 'application/json' } }
-      );
-    };
-    let res = null;
-    try {
-      res = await requestPage();
-      if (res.status === 400 && limit !== '10') {
-        limit = '10';
-        res = await requestPage();
-      }
-    } catch (e) {
-      failStatus = 0;
-      break;
-    }
-    if (!res.ok) {
-      failStatus = res.status;
-      break;
-    }
-    loaded = true;
-    const data = await readJson(res);
-    const rawList = Array.isArray(data) ? data : ((data && (data.data || data.items)) || []);
-    for (const raw of rawList) {
-      const id = Number(raw && (raw.id || raw.bundleId));
-      if (!id || seen.has(id)) continue;
-      seen.add(id);
-      rows.push({
+  for (const raw of rawItems) {
+    if (!raw || raw.outfitDetail) continue;
+    const id = Number(raw.itemId);
+    const category = raw.itemCategory || {};
+    const itemType = Number(category.itemType) || 0;
+    const subType = Number(category.itemSubType) || 0;
+    if (!id || !subType) continue;
+    const name = String(raw.itemName || ('#' + id));
+    const created = String(raw.acquisitionTime || raw.lastEquipTime || '');
+    if (itemType === 2) {
+      const bundleType = bundleTypeName(subType);
+      if (!bundleType || seen.has('bundle:' + id)) continue;
+      seen.add('bundle:' + id);
+      items.push({
         id,
-        name: String((raw && (raw.name || raw.bundleName)) || ('#' + id)),
-        bundleType: bundleTypeName(raw && (raw.bundleType || raw.outfitType)) || bundleTypeName(bundleTypeId)
+        kind: 'bundle',
+        itemType: 'Bundle',
+        name,
+        assetTypeId: 0,
+        assetType: '',
+        bundleType,
+        price: 0,
+        priceStatus: '',
+        creatorName: '',
+        favoriteCount: 0,
+        description: '',
+        owned: true,
+        created,
+        assetIds: []
       });
+      continue;
     }
-    const next = data && data.nextPageCursor;
-    if (!next || typeof next !== 'string' || !rawList.length) break;
-    cursor = next;
+    if (seen.has('asset:' + id)) continue;
+    seen.add('asset:' + id);
+    items.push({
+      id,
+      kind: 'asset',
+      itemType: 'Asset',
+      name,
+      assetTypeId: subType,
+      assetType: ASSET_TYPE_BY_ID[subType] || '',
+      bundleType: '',
+      price: 0,
+      priceStatus: '',
+      creatorName: '',
+      favoriteCount: 0,
+      description: '',
+      owned: true,
+      created
+    });
   }
-  if (!loaded) throw new Error('读取套装失败' + (failStatus ? ' (HTTP ' + failStatus + ')' : ''));
-  const assetMap = await fetchBundleAssetMap(rows.map((row) => row.id));
-  for (const row of rows) {
-    const assetIds = assetMap.get(row.id);
-    if (assetIds && assetIds.length) row.assetIds = assetIds;
-  }
-  inventoryBundleCache.set(key, { rows, at: Date.now() });
-  return rows;
+  return { ok: true, items, nextCursor: String((data && data.nextPageToken) || '') };
 }
 
-async function inventorySearch(userId, assetTypeIds, bundleTypeIds, keyword) {
+async function fetchOwnedBundles(userId, bundleType) {
+  const uid = Number(userId) || (await getMe()).id;
+  const type = Number(bundleType) || 2;
+  const key = uid + ':' + type;
+  const cached = ownedBundleCache.get(key);
+  if (cached && Date.now() - cached.at < 120000) return { ok: true, items: cached.items.slice() };
+  let cursor = '';
+  const items = [];
+  const seen = new Set();
+  for (let page = 0; page < 10; page += 1) {
+    const qs = new URLSearchParams();
+    qs.set('limit', '50');
+    if (cursor) qs.set('cursor', cursor);
+    let res = null;
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      try {
+        res = await fetchWithTimeout(CATALOG_API + '/v1/users/' + uid + '/bundles/' + type + '?' + qs.toString(), {
+          credentials: 'include',
+          headers: { accept: 'application/json' }
+        });
+      } catch (e) {
+        res = null;
+      }
+      if (res && res.status !== 429) break;
+      await new Promise((resolve) => setTimeout(resolve, 800 * (attempt + 1)));
+    }
+    if (!res) throw new Error('读取动画包失败，请检查网络');
+    if (res.status === 401 || res.status === 403) throw new Error('无法读取动画包，请确认已登录 Roblox');
+    if (res.status === 429) throw new Error('套装请求过快，请稍后重试');
+    if (!res.ok) throw new Error('读取动画包失败 (HTTP ' + res.status + ')');
+    const data = await readJson(res);
+    const rows = Array.isArray(data && data.data) ? data.data : [];
+    for (const row of rows) {
+      const id = Number(row && row.id);
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      items.push({
+        id,
+        kind: 'bundle',
+        itemType: 'Bundle',
+        name: String(row.name || ('#' + id)),
+        assetTypeId: 0,
+        assetType: '',
+        bundleType: bundleTypeName(type),
+        price: 0,
+        priceStatus: '',
+        creatorName: String((row.creator && row.creator.name) || ''),
+        favoriteCount: 0,
+        description: '',
+        owned: true,
+        assetIds: []
+      });
+    }
+    cursor = String((data && data.nextPageCursor) || '');
+    if (!cursor) break;
+  }
+  ownedBundleCache.set(key, { at: Date.now(), items: items.slice() });
+  return { ok: true, items };
+}
+
+async function inventorySearch(userId, assetTypeIds, bundleTypeIds, keyword, outfitSubTypes) {
   const uid = Number(userId) || (await getMe()).id;
   const ids = Array.from(new Set((assetTypeIds || []).map(Number).filter((id) => id > 0)));
   const bundleIds = Array.from(new Set((bundleTypeIds || []).map(Number).filter((id) => id > 0)));
-  if (!ids.length && !bundleIds.length) return { ok: true, items: [] };
+  const outfitIds = Array.from(new Set((outfitSubTypes || []).map(Number).filter((id) => id > 0)));
+  if (!ids.length && !bundleIds.length && !outfitIds.length) return { ok: true, items: [] };
   const tasks = [];
-  let multiRows = null;
-  if (ids.length > 1) {
-    multiRows = await fetchInventoryAllMulti(uid, ids);
+  for (const typeId of ids) {
+    tasks.push(async () => {
+      try {
+        return { typeId, rows: await fetchAvatarInventoryCategory(uid, 1, typeId, 100) };
+      } catch (e) {
+        return { typeId, rows: [], error: (e && e.message) || '读取我的物品失败' };
+      }
+    });
   }
-  if (multiRows) {
-    const byType = new Map();
-    for (const row of multiRows) {
-      if (!byType.has(row.typeId)) byType.set(row.typeId, []);
-      byType.get(row.typeId).push(row);
-    }
-    for (const typeId of ids) {
-      tasks.push(async () => ({ typeId, rows: byType.get(typeId) || [] }));
-    }
-  } else {
-    for (const typeId of ids) {
-      tasks.push(async () => {
-        try {
-          const rows = await fetchInventoryType(uid, typeId);
-          return { typeId, rows };
-        } catch (e) {
-          return { typeId, rows: [], error: (e && e.message) || '读取我的物品失败' };
-        }
-      });
-    }
+  for (const subType of outfitIds) {
+    tasks.push(async () => {
+      try {
+        return { outfitSubType: subType, rows: await fetchAvatarInventoryCategory(uid, 'Outfit', subType, 50) };
+      } catch (e) {
+        return { outfitSubType: subType, rows: [], error: (e && e.message) || '读取我的物品失败' };
+      }
+    });
   }
   for (const bundleTypeId of bundleIds) {
     tasks.push(async () => {
       try {
-        const rows = await fetchInventoryBundles(uid, bundleTypeId);
-        return { bundleTypeId, rows };
+        return { bundleTypeId, rows: await fetchAvatarInventoryCategory(uid, 2, bundleTypeId, 100) };
       } catch (e) {
         return { bundleTypeId, rows: [], error: (e && e.message) || '读取我的套装失败' };
       }
     });
   }
-  const results = await runInventoryPool(tasks, 8);
+  const results = await runInventoryPool(tasks, 4);
   const errors = results.filter((entry) => entry.error);
   if (errors.length === tasks.length) throw new Error(errors[0].error || '读取我的物品失败');
+  const shoeDetails = new Map();
+  const shoeAssetIds = [];
+  for (const entry of results) {
+    if (Number(entry.outfitSubType) !== 4) continue;
+    for (const row of entry.rows || []) {
+      for (const assetId of row.assets || []) {
+        const id = Number(assetId);
+        if (id > 0) shoeAssetIds.push(id);
+      }
+    }
+  }
+  if (shoeAssetIds.length) {
+    const uniqueIds = Array.from(new Set(shoeAssetIds));
+    const detailRes = await catalogDetails(uniqueIds).catch(() => null);
+    for (const item of ((detailRes && detailRes.items) || [])) {
+      if (item && item.kind === 'asset') shoeDetails.set(Number(item.id), item);
+    }
+    const missing = uniqueIds.filter((id) => !shoeDetails.has(id));
+    if (missing.length) {
+      await Promise.all(missing.map(async (id) => {
+        const card = await fetchAssetCard(id);
+        if (card) shoeDetails.set(id, card);
+      }));
+    }
+  }
   const items = [];
   const seen = new Set();
+  const headNames = new Set();
   for (const entry of results) {
-    if (entry.bundleTypeId) {
+    if (entry.outfitSubType) {
+      const wantedSubType = Number(entry.outfitSubType);
+      const dynamicHead = wantedSubType === 2;
+      const shoeOutfit = wantedSubType === 4;
       for (const row of entry.rows) {
-        const key = 'bundle:' + row.id;
-        if (seen.has(key)) continue;
-        seen.add(key);
+        if (Number(row.subType) && Number(row.subType) !== wantedSubType) continue;
+        if (shoeOutfit) {
+          for (const assetId of row.assets || []) {
+            const id = Number(assetId);
+            const detail = shoeDetails.get(id);
+            if (!id || !detail) continue;
+            const typeId = Number(detail.assetTypeId) || 0;
+            if (ids.length && !ids.includes(typeId)) continue;
+            const seenKey = 'asset:' + id;
+            if (seen.has(seenKey)) continue;
+            seen.add(seenKey);
+            items.push({
+              id,
+              kind: 'asset',
+              itemType: 'Asset',
+              name: detail.name || row.name || ('#' + id),
+              assetTypeId: typeId,
+              assetType: detail.assetType || ASSET_TYPE_BY_ID[typeId] || '',
+              bundleType: '',
+              price: 0,
+              priceStatus: '',
+              creatorName: detail.creatorName || '',
+              favoriteCount: 0,
+              description: detail.description || '',
+              owned: true,
+              created: row.created || ''
+            });
+          }
+          continue;
+        }
+        if (dynamicHead) {
+          if (headNames.has(row.name)) continue;
+          headNames.add(row.name);
+        }
+        if (seen.has('outfit:' + row.itemId)) continue;
+        seen.add('outfit:' + row.itemId);
         items.push({
-          id: row.id,
+          id: row.itemId,
           kind: 'bundle',
           itemType: 'Bundle',
-          name: row.name || ('#' + row.id),
-          assetTypeId: 0,
-          assetType: '',
-          bundleType: row.bundleType || bundleTypeName(entry.bundleTypeId),
+          name: row.name || ('#' + row.itemId),
+          assetTypeId: dynamicHead ? 79 : 0,
+          assetType: dynamicHead ? 'DynamicHead' : '',
+          bundleType: dynamicHead ? 'DynamicHead' : (Number(entry.outfitSubType) === 4 ? 'Shoes' : ''),
           price: 0,
           priceStatus: '',
           creatorName: '',
           favoriteCount: 0,
           description: '',
           owned: true,
-          created: '',
-          assetIds: Array.isArray(row.assetIds) ? row.assetIds.slice() : []
+          created: row.created || '',
+          outfitThumb: true,
+          assetIds: Array.isArray(row.assets) ? row.assets.slice() : []
+        });
+      }
+      continue;
+    }
+    if (entry.bundleTypeId) {
+      const wantedBundleType = Number(entry.bundleTypeId);
+      for (const row of entry.rows) {
+        if (Number(row.subType) && Number(row.subType) !== wantedBundleType) continue;
+        if (seen.has('bundle:' + row.itemId)) continue;
+        seen.add('bundle:' + row.itemId);
+        items.push({
+          id: row.itemId,
+          kind: 'bundle',
+          itemType: 'Bundle',
+          name: row.name || ('#' + row.itemId),
+          assetTypeId: 0,
+          assetType: '',
+          bundleType: bundleTypeName(entry.bundleTypeId),
+          price: 0,
+          priceStatus: '',
+          creatorName: '',
+          favoriteCount: 0,
+          description: '',
+          owned: true,
+          created: row.created || '',
+          outfitThumb: true,
+          assetIds: Array.isArray(row.assets) ? row.assets.slice() : []
         });
       }
       continue;
     }
     const typeId = Number(entry.typeId);
     for (const row of entry.rows) {
-      const id = Number(row.assetId);
-      if (!id || seen.has('asset:' + id)) continue;
-      seen.add('asset:' + id);
+      if (Number(row.subType) && Number(row.subType) !== typeId) continue;
+      if (seen.has('asset:' + row.itemId)) continue;
+      seen.add('asset:' + row.itemId);
       items.push({
-        id,
+        id: row.itemId,
         kind: 'asset',
         itemType: 'Asset',
-        name: row.name || ('#' + id),
+        name: row.name || ('#' + row.itemId),
         assetTypeId: typeId,
         assetType: ASSET_TYPE_BY_ID[typeId] || '',
         bundleType: '',
@@ -1024,6 +1469,7 @@ async function lookupItem(id, kind) {
 async function fetchThumbnails(payload) {
   const assetIds = Array.from(new Set(((payload && payload.assetIds) || []).map(Number).filter((id) => id > 0)));
   const bundleIds = Array.from(new Set(((payload && payload.bundleIds) || []).map(Number).filter((id) => id > 0)));
+  const outfitIds = Array.from(new Set(((payload && payload.outfitIds) || []).map(Number).filter((id) => id > 0)));
   const result = {};
   const request = async (url) => {
     try {
@@ -1044,7 +1490,7 @@ async function fetchThumbnails(payload) {
       );
       for (const row of rows) {
         const id = Number(row && row.targetId);
-        if (id && row.imageUrl) {
+        if (id && row.imageUrl && (!row.state || row.state === 'Completed')) {
           thumbCache.set('a' + id, row.imageUrl);
           result['a' + id] = row.imageUrl;
         }
@@ -1063,7 +1509,7 @@ async function fetchThumbnails(payload) {
       );
       for (const row of rows) {
         const id = Number(row && row.targetId);
-        if (id && row.imageUrl) {
+        if (id && row.imageUrl && (!row.state || row.state === 'Completed')) {
           thumbCache.set('b' + id, row.imageUrl);
           result['b' + id] = row.imageUrl;
         }
@@ -1071,6 +1517,38 @@ async function fetchThumbnails(payload) {
     }
     for (const id of chunk) {
       if (thumbCache.has('b' + id)) result['b' + id] = thumbCache.get('b' + id);
+    }
+  }
+  for (let i = 0; i < outfitIds.length; i += 50) {
+    const chunk = outfitIds.slice(i, i + 50);
+    const missing = chunk.filter((id) => !thumbCache.has('o' + id));
+    if (missing.length) {
+      const rows = await request(
+        THUMB_API + '/v1/users/outfits?userOutfitIds=' + missing.join(',') + '&size=150x150&format=Png&isCircular=false'
+      );
+      for (const row of rows) {
+        const id = Number(row && row.targetId);
+        if (id && row.imageUrl && (!row.state || row.state === 'Completed')) {
+          thumbCache.set('o' + id, row.imageUrl);
+          result['o' + id] = row.imageUrl;
+        }
+      }
+      const unresolved = missing.filter((id) => !thumbCache.has('o' + id));
+      if (unresolved.length) {
+        const fallbackRows = await request(
+          THUMB_API + '/v1/bundles/thumbnails?bundleIds=' + unresolved.join(',') + '&size=150x150&format=Png&isCircular=false'
+        );
+        for (const row of fallbackRows) {
+          const id = Number(row && row.targetId);
+          if (id && row.imageUrl && (!row.state || row.state === 'Completed')) {
+            thumbCache.set('o' + id, row.imageUrl);
+            result['o' + id] = row.imageUrl;
+          }
+        }
+      }
+    }
+    for (const id of chunk) {
+      if (thumbCache.has('o' + id)) result['o' + id] = thumbCache.get('o' + id);
     }
   }
   return { ok: true, thumbs: result };
@@ -1109,6 +1587,11 @@ async function fetchOutfitThumbs(ids) {
 }
 
 async function redrawThumbnail() {
+  savedAvatarGeneration += 1;
+  savedAvatarCache.clear();
+  for (const key of Array.from(renderInFlight.keys())) {
+    if (String(key).startsWith('saved:')) renderInFlight.delete(key);
+  }
   try {
     await postJson(AVATAR_API + '/v1/avatar/redraw-thumbnail', {});
     return { ok: true };
@@ -1122,7 +1605,7 @@ async function fetchAvatarRules() {
   const res = await fetchWithTimeout(AVATAR_API + '/v1/avatar-rules', {
     credentials: 'include'
   });
-  if (!res.ok) throw new Error('读取饰品微调规则失败 (HTTP ' + res.status + ')');
+  if (!res.ok) throw new Error('读取配饰微调规则失败 (HTTP ' + res.status + ')');
   const data = await readJson(res);
   const rules = {
     accessoryRefinementTypes: Array.isArray(data && data.accessoryRefinementTypes)
@@ -1393,6 +1876,11 @@ async function saveAvatarDraft(rawAssets, playerAvatarType, tokenOverride, rawCo
     throw itemsError(errorDetail(data));
   }
   renderBaseCache = null;
+  savedAvatarGeneration += 1;
+  savedAvatarCache.clear();
+  for (const key of Array.from(renderInFlight.keys())) {
+    if (String(key).startsWith('saved:')) renderInFlight.delete(key);
+  }
   return {
     ok: true,
     total: assets.length,
@@ -1458,6 +1946,68 @@ function rbxCdnUrl(value) {
 }
 
 const renderTextureCache = new Map();
+const SAVED_AVATAR_CACHE_TTL = 10 * 1000;
+let savedAvatarGeneration = 0;
+
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchSavedThumbUrl(userId, mode) {
+  const id = Number(userId);
+  if (!Number.isInteger(id) || id <= 0) throw new Error('未登录');
+  const url = mode === '3d'
+    ? THUMB_API + '/v1/users/avatar-3d?userId=' + id
+    : THUMB_API + '/v1/users/avatar?userIds=' + id + '&size=420x420&format=Png&isCircular=false';
+  for (let attempt = 0; attempt < 24; attempt += 1) {
+    const res = await fetchWithTimeout(url, { credentials: 'include', cache: 'no-store' }, 15000);
+    if (!res.ok) {
+      if (res.status === 429) throw new Error('形象预览请求过快，请稍后重试');
+      throw new Error('读取官方形象缩略图失败 (HTTP ' + res.status + ')');
+    }
+    const data = await readJson(res);
+    const item = mode === '3d'
+      ? (Array.isArray(data && data.data) ? data.data[0] : data)
+      : ((data && Array.isArray(data.data) && data.data[0]) || null);
+    const state = String((item && item.state) || '');
+    if (state === 'Completed' && item && item.imageUrl) return String(item.imageUrl);
+    if (state === 'Error' || state === 'Blocked' || state === 'Failed') throw new Error('官方形象缩略图生成失败');
+    if (attempt < 23) await wait(250);
+  }
+  throw new Error('官方形象缩略图生成超时');
+}
+
+async function savedAvatarRender(rawUserId, mode) {
+  const userId = Number(rawUserId);
+  const renderMode = mode === '2d' ? '2d' : '3d';
+  const key = 'saved:' + renderMode + '|' + userId;
+  const cached = savedAvatarCache.get(key);
+  if (cached && Date.now() - cached.at < SAVED_AVATAR_CACHE_TTL) {
+    return Object.assign({ ok: true }, cached.value, { cached: true });
+  }
+  if (renderInFlight.has(key)) return renderInFlight.get(key);
+  const generation = savedAvatarGeneration;
+  const job = (async () => {
+    const imageUrl = await fetchSavedThumbUrl(userId, renderMode);
+    let value;
+    if (renderMode === '3d') value = { model: await hydrateRender3d({ imageUrl }) };
+    else value = { url: imageUrl };
+    if (generation === savedAvatarGeneration) {
+      savedAvatarCache.set(key, { value, at: Date.now() });
+      if (savedAvatarCache.size > 12) {
+        const oldest = Array.from(savedAvatarCache.keys()).slice(0, savedAvatarCache.size - 12);
+        for (const item of oldest) savedAvatarCache.delete(item);
+      }
+    }
+    return Object.assign({ ok: true }, value);
+  })();
+  renderInFlight.set(key, job);
+  try {
+    return await job;
+  } finally {
+    if (renderInFlight.get(key) === job) renderInFlight.delete(key);
+  }
+}
 
 async function hydrateRender3d(payload) {
   const modelUrl = resolveUrl(payload.imageUrl, THUMB_API);
@@ -1468,22 +2018,20 @@ async function hydrateRender3d(payload) {
   if (!info || !info.obj) throw new Error('3D 形象数据无效');
   const objUrl = rbxCdnUrl(info.obj);
   const mtlUrl = info.mtl ? rbxCdnUrl(info.mtl) : '';
-  const objRes = await fetchWithTimeout(objUrl, { credentials: 'omit' }, 30000);
+  const mtlPromise = mtlUrl
+    ? fetchWithTimeout(mtlUrl, { credentials: 'omit' }, 30000).then((res) => (res.ok ? res.text() : '')).catch(() => '')
+    : Promise.resolve('');
+  const [objRes, mtl] = await Promise.all([
+    fetchWithTimeout(objUrl, { credentials: 'omit' }, 30000),
+    mtlPromise
+  ]);
   if (!objRes.ok) throw new Error('读取 3D 模型失败 (OBJ HTTP ' + objRes.status + ')');
-  let mtl = '';
-  if (mtlUrl) {
-    try {
-      const mtlRes = await fetchWithTimeout(mtlUrl, { credentials: 'omit' }, 30000);
-      if (mtlRes.ok) mtl = await mtlRes.text();
-    } catch (e) {
-    }
-  }
   const obj = await objRes.text();
   const textures = [];
   const list = Array.isArray(info.textures) ? info.textures : [];
   const mapRefs = [];
   for (const line of mtl.split(/\r?\n/)) {
-    const match = line.trim().match(/^map_Kd\s+(.+)$/i);
+    const match = line.trim().match(/^map_\w+\s+(.+)$/i);
     if (!match) continue;
     const tokens = match[1].replace(/\\ /g, ' ').trim().split(/\s+/);
     const ref = tokens[tokens.length - 1];
@@ -1514,7 +2062,7 @@ async function hydrateRender3d(payload) {
     const name = decodeURIComponent(cleanRaw.slice(cleanRaw.lastIndexOf('/') + 1)) || ('texture' + index);
     const cached = renderTextureCache.get(url);
     if (cached && Date.now() - cached.at < 1800000) {
-      textures.push({ name, url: String(url).split('?')[0], index, dataUrl: cached.dataUrl });
+      textures.push({ name, ref: raw, url: String(url).split('?')[0], index, dataUrl: cached.dataUrl });
       return;
     }
     try {
@@ -1530,6 +2078,7 @@ async function hydrateRender3d(payload) {
       }
       textures.push({
         name,
+        ref: raw,
         url: String(url).split('?')[0],
         index,
         dataUrl
@@ -1547,18 +2096,30 @@ async function hydrateRender3d(payload) {
   };
 }
 
-async function requestAvatarRender(requestBody) {
-  for (let attempt = 0; attempt < 20; attempt += 1) {
+async function requestAvatarRender(requestBody, token) {
+  if (renderCooldownUntil > Date.now()) throw new Error('形象预览请求过快，请稍后重试');
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    if (token !== renderSeq) throw new Error('已取消');
     const res = await postJson(AVATAR_API + '/v1/avatar/render', requestBody);
     const data = await readJson(res);
+    if (token !== renderSeq) throw new Error('已取消');
+    if (res.status === 429) {
+      renderCooldownStep = Math.min(renderCooldownStep + 1, 4);
+      const retryAfter = Number(res.headers.get('retry-after'));
+      const base = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 30;
+      const waitSec = Math.min(600, Math.max(30, base) * Math.pow(2, renderCooldownStep - 1));
+      renderCooldownUntil = Date.now() + waitSec * 1000;
+      throw new Error('形象预览请求过快，请稍后重试');
+    }
     if (!res.ok) {
       const detail = errorDetail(data);
       if (/limit|too many/i.test(detail)) throw new Error(LIMIT_MESSAGE);
       throw new Error(detail || '形象预览生成失败 (HTTP ' + res.status + ')');
     }
+    renderCooldownStep = 0;
     const state = String((data && data.state) || '');
     if (state === 'Pending' || state === 'InReview') {
-      await new Promise((resolve) => setTimeout(resolve, 200));
+      if (attempt < 9) await wait(1500);
       continue;
     }
     if (state === 'Completed' && data && data.imageUrl) return String(data.imageUrl);
@@ -1580,51 +2141,59 @@ async function renderAvatarDraft(rawAssets, mode, avatarType, rawColors, rawScal
     : (rawScales ? (normalizeScales(rawScales) || base.scales) : base.scales);
   const key = renderCacheKey(renderMode, assets, playerAvatarType, bodyColors, scales);
   const cached = renderCache.get(key);
-  if (cached && Date.now() - cached.at < RENDER_CACHE_TTL) return Object.assign({ ok: true }, cached.value, { cached: true });
-  const makeBody = (thumbnailId) => ({
-    avatarDefinition: {
-      assets: assets.map((item) => {
-        const entry = { id: String(item.id) };
-        const meta = sanitizeMeta(item.meta);
-        if (meta) entry.meta = meta;
-        return entry;
-      }),
-      bodyColors,
-      playerAvatarType: { playerAvatarType },
-      scales
-    },
-    thumbnailConfig: {
-      thumbnailId,
-      thumbnailType: renderMode,
-      size: '420x420'
+  if (cached && Date.now() - cached.at < RENDER_CACHE_TTL) {
+    renderSeq += 1;
+    return Object.assign({ ok: true }, cached.value, { cached: true });
+  }
+  const flightKey = 'draft:' + key;
+  if (renderInFlight.has(flightKey)) return renderInFlight.get(flightKey);
+  const token = ++renderSeq;
+  const job = (async () => {
+    if (renderCooldownUntil > Date.now()) throw new Error('形象预览请求过快，请稍后重试');
+    const waitGap = DRAFT_RENDER_MIN_GAP - (Date.now() - lastDraftRenderAt);
+    if (waitGap > 0) await wait(waitGap);
+    if (token !== renderSeq) throw new Error('已取消');
+    const requestBody = {
+      avatarDefinition: {
+        assets: assets.map((item) => {
+          const entry = { id: String(item.id) };
+          const meta = sanitizeMeta(item.meta);
+          if (meta) entry.meta = meta;
+          return entry;
+        }),
+        bodyColors,
+        playerAvatarType: { playerAvatarType },
+        scales
+      },
+      thumbnailConfig: {
+        thumbnailId: 1,
+        thumbnailType: renderMode,
+        size: '420x420'
+      }
+    };
+    lastDraftRenderAt = Date.now();
+    const imageUrl = await requestAvatarRender(requestBody, token);
+    if (token !== renderSeq) throw new Error('已取消');
+    let value;
+    if (renderMode === '3d') {
+      value = { model: await hydrateRender3d({ imageUrl }) };
+    } else {
+      value = { url: imageUrl };
     }
-  });
-  let imageUrl = '';
-  let lastError = null;
-  const candidates = [3, 1];
-  for (const thumbnailId of candidates) {
-    try {
-      imageUrl = await requestAvatarRender(makeBody(thumbnailId));
-      break;
-    } catch (e) {
-      lastError = e;
-      const message = String((e && e.message) || '');
-      if (renderMode !== '3d' || /未登录|上限/.test(message)) throw e;
+    if (token !== renderSeq) throw new Error('已取消');
+    renderCache.set(key, { value, at: Date.now() });
+    if (renderCache.size > 24) {
+      const oldest = Array.from(renderCache.keys()).slice(0, renderCache.size - 24);
+      for (const item of oldest) renderCache.delete(item);
     }
+    return Object.assign({ ok: true }, value);
+  })();
+  renderInFlight.set(flightKey, job);
+  try {
+    return await job;
+  } finally {
+    if (renderInFlight.get(flightKey) === job) renderInFlight.delete(flightKey);
   }
-  if (!imageUrl) throw lastError || new Error('形象预览生成失败');
-  let value;
-  if (renderMode === '3d') {
-    value = { model: await hydrateRender3d({ imageUrl }) };
-  } else {
-    value = { url: imageUrl };
-  }
-  renderCache.set(key, { value, at: Date.now() });
-  if (renderCache.size > 24) {
-    const oldest = Array.from(renderCache.keys()).slice(0, renderCache.size - 24);
-    for (const item of oldest) renderCache.delete(item);
-  }
-  return Object.assign({ ok: true }, value);
 }
 
 async function fetchOutfitDetails(id) {
@@ -1815,6 +2384,45 @@ async function renameOutfit(id, name, tokenOverride) {
   return { ok: true, name: outfitName };
 }
 
+async function listSwitchAccounts(blob, tokenOverride) {
+  const res = await postJson(ACCOUNT_API + '/getLoggedInUsersMetadata', {
+    encrypted_users_data_blob: String(blob || ''),
+    remove_invalid_active_user: false
+  }, tokenOverride);
+  const data = await readJson(res);
+  if (!res.ok) throw new Error(errorDetail(data) || '读取账号列表失败');
+  const users = Array.isArray(data && data.logged_in_users_metadata) ? data.logged_in_users_metadata : [];
+  return {
+    ok: true,
+    accounts: users.map((item) => ({
+      id: Number(item && item.user_id),
+      username: String((item && item.username) || ''),
+      displayName: String((item && item.display_name) || (item && item.username) || '')
+    })).filter((item) => item.id > 0 && (item.username || item.displayName)),
+    activeUserId: Number(data && data.active_user_id) || 0,
+    blob: String((data && data.encrypted_users_data_blob) || blob || '')
+  };
+}
+
+async function switchSwitchAccount(blob, fromUserId, toUserId, tokenOverride) {
+  const from = Number(fromUserId);
+  const to = Number(toUserId);
+  if (!Number.isFinite(to) || to <= 0) throw new Error('无效的账号 ID');
+  const res = await postJson(ACCOUNT_API + '/switch', {
+    encrypted_users_data_blob: String(blob || ''),
+    switched_from_user_id: from > 0 ? String(from) : '',
+    switched_to_user_id: String(to)
+  }, tokenOverride);
+  const data = await readJson(res);
+  if (!res.ok || (data && Array.isArray(data.errors) && data.errors.length)) {
+    throw new Error(errorDetail(data) || '切换账号失败');
+  }
+  return {
+    ok: true,
+    blob: String((data && data.encrypted_users_data_blob) || '')
+  };
+}
+
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || !msg.type) return;
   if (msg.locale) apiLocale = String(msg.locale);
@@ -1866,8 +2474,20 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       .catch(fail);
     return true;
   }
+  if (msg.type === 'recentInventory') {
+    fetchRecentInventory(msg.sortOption, msg.cursor || '')
+      .then(respond)
+      .catch(fail);
+    return true;
+  }
+  if (msg.type === 'ownedBundles') {
+    fetchOwnedBundles(msg.userId, msg.bundleType)
+      .then(respond)
+      .catch(fail);
+    return true;
+  }
   if (msg.type === 'inventory') {
-    inventorySearch(msg.userId, msg.assetTypeIds || [], msg.bundleTypeIds || [], msg.keyword || '')
+    inventorySearch(msg.userId, msg.assetTypeIds || [], msg.bundleTypeIds || [], msg.keyword || '', msg.outfitSubTypes || [])
       .then(respond)
       .catch(fail);
     return true;
@@ -1920,6 +2540,30 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       .catch(fail);
     return true;
   }
+  if (msg.type === 'savedAvatarRender') {
+    savedAvatarRender(msg.userId, msg.mode)
+      .then(respond)
+      .catch(fail);
+    return true;
+  }
+  if (msg.type === 'purchaseCatalogItem') {
+    purchaseCatalogItem(msg)
+      .then(respond)
+      .catch(fail);
+    return true;
+  }
+  if (msg.type === 'cartItemDetails') {
+    fetchCartItemDetails(msg.items || [])
+      .then(respond)
+      .catch(fail);
+    return true;
+  }
+  if (msg.type === 'robuxBalance') {
+    fetchRobuxBalance(msg.userId)
+      .then(respond)
+      .catch(fail);
+    return true;
+  }
   if (msg.type === 'outfits') {
     fetchOutfits()
       .then(respond)
@@ -1952,6 +2596,18 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
   if (msg.type === 'renameOutfit') {
     renameOutfit(msg.id, msg.name, msg.csrfToken)
+      .then(respond)
+      .catch(fail);
+    return true;
+  }
+  if (msg.type === 'accountsList') {
+    listSwitchAccounts(msg.blob, msg.csrfToken)
+      .then(respond)
+      .catch(fail);
+    return true;
+  }
+  if (msg.type === 'switchAccount') {
+    switchSwitchAccount(msg.blob, msg.fromUserId, msg.toUserId, msg.csrfToken)
       .then(respond)
       .catch(fail);
     return true;
