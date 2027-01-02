@@ -159,6 +159,12 @@ const INVENTORY_CACHE_TTL = 15 * 60 * 1000;
 const thumbCache = new Map();
 const outfitThumbCache = new Map();
 const ownedBundleCache = new Map();
+const bundleCardCache = new Map();
+const BUNDLE_CARD_CACHE_TTL = 10 * 60 * 1000;
+const catalogItemCache = new Map();
+const catalogPartsCache = new Map();
+const catalogPartsPending = new Map();
+const CATALOG_ITEM_CACHE_TTL = 30 * 60 * 1000;
 let csrfToken = null;
 let avatarRulesCache = null;
 let renderBaseCache = null;
@@ -444,22 +450,32 @@ async function fetchAssetCard(id) {
 }
 
 async function fetchBundleCard(id) {
+  const bundleId = Number(id) || 0;
+  const cached = bundleCardCache.get(bundleId);
+  if (cached && Date.now() - cached.at < BUNDLE_CARD_CACHE_TTL) return cached.card;
   try {
-    const res = await fetchWithTimeout(CATALOG_API + '/v1/bundles/' + id + '/details', {
-      credentials: 'include'
-    });
-    if (!res.ok) return null;
+    let res = null;
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      res = await fetchWithTimeout(CATALOG_API + '/v1/bundles/' + bundleId + '/details', {
+        credentials: attempt % 2 === 0 ? 'omit' : 'include'
+      });
+      if (res && res.ok) break;
+      if (!res || res.status !== 429 || attempt === 3) break;
+      await new Promise((resolve) => setTimeout(resolve, 500 * (attempt + 1)));
+    }
+    if (!res || !res.ok) return null;
     const data = await readJson(res);
     if (!data) return null;
     const assets = ((data.items) || [])
       .filter((item) => item && Number(item.id) > 0 && (!item.type || /^asset$/i.test(item.type)))
       .map((item) => ({
         id: Number(item.id),
-        type: typeNameFrom(item.assetType || item.assetTypeName),
-        typeId: typeIdFrom(item.assetType || item.assetTypeName)
+        name: String(item.name || ''),
+        type: typeNameFrom(item.assetType || item.assetTypeId || item.assetTypeName),
+        typeId: typeIdFrom(item.assetType || item.assetTypeId || item.assetTypeName)
       }));
-    return {
-      id: Number(id),
+    const card = {
+      id: bundleId,
       kind: assets.length ? 'assets' : 'bundle',
       itemType: 'Bundle',
       name: String(data.name || ''),
@@ -473,6 +489,8 @@ async function fetchBundleCard(id) {
       description: String(data.description || ''),
       assets
     };
+    if (assets.length) bundleCardCache.set(bundleId, { at: Date.now(), card });
+    return card;
   } catch (e) {
     return null;
   }
@@ -1069,7 +1087,7 @@ async function fetchBundleAssetMap(bundleIds) {
     const qs = new URLSearchParams();
     qs.set('bundleIds', ids.join(','));
     const res = await fetchWithTimeout(CATALOG_API + '/v1/bundles/details?' + qs.toString(), {
-      credentials: 'include',
+      credentials: 'omit',
       headers: { accept: 'application/json' }
     });
     if (!res.ok) return map;
@@ -1411,21 +1429,51 @@ async function catalogDetails(ids, tokenOverride) {
   const list = Array.from(new Set((ids || []).map(Number).filter((id) => id > 0)));
   if (!list.length) return { ok: true, items: [] };
   const out = [];
-  for (let i = 0; i < list.length; i += 60) {
-    const chunk = list.slice(i, i + 60);
-    try {
-      const res = await postJson(CATALOG_API + '/v1/catalog/items/details', {
-        items: chunk.map((id) => ({ itemType: 'Asset', id }))
-      }, tokenOverride);
-      if (!res.ok) continue;
-      const data = await readJson(res);
-      for (const raw of ((data && data.data) || [])) {
-        const item = normalizeCatalogItem(raw);
-        if (item) out.push(item);
-      }
-    } catch (e) {
-    }
+  const missing = [];
+  for (const id of list) {
+    const cached = catalogItemCache.get(id);
+    if (cached && Date.now() - cached.at < CATALOG_ITEM_CACHE_TTL) out.push(cached.item);
+    else missing.push(id);
   }
+  if (!missing.length) return { ok: true, items: out };
+  const key = missing.slice().sort((a, b) => a - b).join(',');
+  let pending = catalogPartsPending.get(key);
+  if (!pending) {
+    pending = (async () => {
+      const items = [];
+      for (let i = 0; i < missing.length; i += 60) {
+        const chunk = missing.slice(i, i + 60);
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          try {
+            const res = await postJson(CATALOG_API + '/v1/catalog/items/details', {
+              items: chunk.map((id) => ({ itemType: 'Asset', id }))
+            }, tokenOverride);
+            if (res.ok) {
+              const data = await readJson(res);
+              for (const raw of ((data && data.data) || [])) {
+                const item = normalizeCatalogItem(raw);
+                if (item) {
+                  items.push(item);
+                  catalogItemCache.set(Number(item.id), { at: Date.now(), item });
+                }
+              }
+              break;
+            }
+            if (res.status !== 429 || attempt === 2) break;
+          } catch (e) {
+            if (attempt === 2) break;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 700 * (attempt + 1)));
+        }
+      }
+      return items;
+    })().finally(() => {
+      catalogPartsPending.delete(key);
+    });
+    catalogPartsPending.set(key, pending);
+  }
+  const fetched = await pending.catch(() => []);
+  for (const item of fetched) out.push(item);
   return { ok: true, items: out };
 }
 
@@ -1439,6 +1487,7 @@ async function resolveBundleAssetsFallback(bundleId) {
     if (!card) return;
     assets.push({
       id: assetId,
+      name: card.name || '',
       type: card.assetType || '',
       typeId: card.assetTypeId || 0
     });
@@ -1464,6 +1513,107 @@ async function lookupItem(id, kind) {
   }
   if (!item) return { ok: false };
   return { ok: true, item };
+}
+
+async function fetchOutfitParts(outfitId) {
+  const numericId = Number(outfitId) || 0;
+  if (numericId <= 0) return null;
+  const res = await fetchWithTimeout(AVATAR_API + '/v4/outfits/' + numericId + '/details?selectionTypes=0&checkAssetAvailability=false', {
+    credentials: 'include',
+    headers: { accept: 'application/json' }
+  });
+  if (!res.ok) return null;
+  const data = await readJson(res);
+  const list = data && data.outfitModel && Array.isArray(data.outfitModel.assets) ? data.outfitModel.assets : [];
+  const assets = [];
+  for (const asset of list) {
+    const assetId = Number(asset && asset.id);
+    const typeId = Number(asset && asset.assetType && asset.assetType.id) || 0;
+    const type = (asset && asset.assetType && asset.assetType.name) || ASSET_TYPE_BY_ID[typeId] || '';
+    if (!assetId || (!typeId && !type)) continue;
+    assets.push({
+      id: assetId,
+      name: String(asset.name || ''),
+      type,
+      typeId: typeId || typeIdFrom(type)
+    });
+  }
+  return assets.length ? assets : null;
+}
+
+async function resolveBundleParts(id, assetIds) {
+  const bundleId = Number(id) || 0;
+  const rawIds = Array.from(new Set((assetIds || []).map(Number).filter((n) => n > 0)));
+  const cacheKey = rawIds.length ? rawIds.join(',') : (bundleId > 0 ? 'id:' + bundleId : '');
+  const cached = cacheKey ? catalogPartsCache.get(cacheKey) : null;
+  if (cached && Date.now() - cached.at < CATALOG_ITEM_CACHE_TTL) {
+    return { ok: true, item: { id: bundleId, kind: 'assets', assets: cached.assets.slice() } };
+  }
+  if (bundleId > 0) {
+    const outfitAssets = await fetchOutfitParts(bundleId).catch(() => null);
+    if (outfitAssets) {
+      if (cacheKey) catalogPartsCache.set(cacheKey, { at: Date.now(), assets: outfitAssets.slice() });
+      return { ok: true, item: { id: bundleId, kind: 'assets', assets: outfitAssets } };
+    }
+  }
+  const detailsById = new Map();
+  if (rawIds.length) {
+    const detailRes = await catalogDetails(rawIds).catch(() => null);
+    for (const item of ((detailRes && detailRes.items) || [])) {
+      if (!item || item.kind !== 'asset') continue;
+      const itemId = Number(item.id);
+      if (!itemId) continue;
+      detailsById.set(itemId, item);
+    }
+  }
+  if (rawIds.length) {
+    const missing = rawIds.filter((assetId) => !detailsById.has(assetId));
+    for (const assetId of missing) {
+      let card = await fetchAssetCard(assetId).catch(() => null);
+      if (!card) {
+        await new Promise((resolve) => setTimeout(resolve, 350));
+        card = await fetchAssetCard(assetId).catch(() => null);
+      }
+      if (card) detailsById.set(Number(card.id), card);
+      await new Promise((resolve) => setTimeout(resolve, 90));
+    }
+  }
+  const assets = [];
+  for (const assetId of rawIds) {
+    const detail = detailsById.get(assetId);
+    if (!detail) continue;
+    const typeId = Number(detail.assetTypeId) || 0;
+    const type = detail.assetType || ASSET_TYPE_BY_ID[typeId] || '';
+    if (!typeId && !type) continue;
+    assets.push({
+      id: assetId,
+      name: String(detail.name || ''),
+      type,
+      typeId: typeId || typeIdFrom(type)
+    });
+  }
+  if (!assets.length && bundleId > 0) {
+    try {
+      const result = await lookupItem(bundleId, 'bundle');
+      if (result && result.ok && result.item && Array.isArray(result.item.assets)) {
+        for (const asset of result.item.assets) {
+          const typeId = Number(asset.typeId) || 0;
+          const type = asset.type || ASSET_TYPE_BY_ID[typeId] || '';
+          if (!typeId && !type) continue;
+          assets.push({
+            id: Number(asset.id),
+            name: String(asset.name || ''),
+            type,
+            typeId: typeId || typeIdFrom(type)
+          });
+        }
+      }
+    } catch (e) {
+    }
+  }
+  if (!assets.length) return { ok: false, error: 'bundleNotFound' };
+  if (cacheKey) catalogPartsCache.set(cacheKey, { at: Date.now(), assets: assets.slice() });
+  return { ok: true, item: { id: bundleId, kind: 'assets', assets } };
 }
 
 async function fetchThumbnails(payload) {
@@ -2500,6 +2650,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
   if (msg.type === 'lookupItem') {
     lookupItem(msg.id, msg.kind || '')
+      .then(respond)
+      .catch(fail);
+    return true;
+  }
+  if (msg.type === 'bundleParts') {
+    resolveBundleParts(msg.id, msg.assetIds || [])
       .then(respond)
       .catch(fail);
     return true;

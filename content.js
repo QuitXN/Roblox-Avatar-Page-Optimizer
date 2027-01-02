@@ -15,12 +15,71 @@
   const lang = AUTO_LANG;
   const API_LOCALE = lang === 'zh' ? 'zh-CN' : 'en-US';
 
+  const IS_MOBILE_DEVICE = Boolean(navigator.userAgentData && navigator.userAgentData.mobile)
+    || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '')
+    || (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) <= 900);
+  const DESKTOP_VIEWPORT = 'width=1366, minimum-scale=0.1, maximum-scale=5, user-scalable=yes';
   let savedViewportContent = null;
   let addedViewportMeta = null;
+  function ensureMobileViewport() {
+    if (!IS_MOBILE_DEVICE) return;
+    const root = document.documentElement;
+    if (root) root.classList.add('acsh-mobile');
+    const metas = document.querySelectorAll('meta[name="viewport"]');
+    if (!metas.length) {
+      if (!document.head) return;
+      const meta = document.createElement('meta');
+      meta.setAttribute('name', 'viewport');
+      meta.setAttribute('content', DESKTOP_VIEWPORT);
+      document.head.appendChild(meta);
+      return;
+    }
+    for (const meta of metas) {
+      if (meta.getAttribute('content') !== DESKTOP_VIEWPORT) meta.setAttribute('content', DESKTOP_VIEWPORT);
+    }
+  }
+  function startMobileViewportLock() {
+    if (!IS_MOBILE_DEVICE) return;
+    const observeHead = () => {
+      const head = document.head;
+      if (!head) return false;
+      const mo = new MutationObserver((mutations) => {
+        for (const m of mutations) {
+          if (m.type === 'attributes') {
+            ensureMobileViewport();
+            return;
+          }
+          for (const node of m.addedNodes) {
+            if (node.nodeType !== 1) continue;
+            if ((node.tagName === 'META' && node.getAttribute('name') === 'viewport')
+              || (node.querySelector && node.querySelector('meta[name="viewport"]'))) {
+              ensureMobileViewport();
+              return;
+            }
+          }
+        }
+      });
+      mo.observe(head, { childList: true, subtree: true, attributes: true, attributeFilter: ['content', 'name'] });
+      return true;
+    };
+    ensureMobileViewport();
+    if (observeHead()) return;
+    const boot = new MutationObserver(() => {
+      ensureMobileViewport();
+      if (observeHead()) boot.disconnect();
+    });
+    boot.observe(document.documentElement || document, { childList: true, subtree: true });
+    document.addEventListener('DOMContentLoaded', ensureMobileViewport);
+    window.addEventListener('pageshow', ensureMobileViewport);
+  }
   function enablePageZoom() {
     try {
-      let meta = document.querySelector('meta[name="viewport"]');
+      if (IS_MOBILE_DEVICE) {
+        ensureMobileViewport();
+        return;
+      }
       const head = document.head || document.documentElement;
+      let meta = document.querySelector('meta[name="viewport"]');
       if (!meta) {
         if (!head) return;
         meta = document.createElement('meta');
@@ -41,6 +100,7 @@
       if (meta.getAttribute('content') !== content) meta.setAttribute('content', content);
     } catch (e) {}
   }
+  startMobileViewportLock();
 
   function restorePageZoom() {
     try {
@@ -81,6 +141,14 @@
       batchDesc: '输入物品 ID，用分号、逗号、空格或换行分隔。',
       batchPlaceholder: '例如：123456; 234567; 345678',
       batchWear: '穿戴这些物品',
+      bundleContentsCount: '共 {n} 件，勾选要穿戴的部件',
+      bundleLoading: '正在读取套装部件…',
+      bundleLoadFailed: '读取套装部件失败，请稍后重试',
+      bundleEmpty: '这个套装没有可穿戴的部件',
+      bundleSelectAll: '全选',
+      bundleSelectNone: '取消全选',
+      bundleApply: '应用',
+      bundleApplied: '已应用套装部件',
       cancel: '取消',
       close: '关闭',
       resultSearch: '搜索 “{q}”',
@@ -147,6 +215,7 @@
       wornEmptyBody: '点击物品即可穿戴。',
       wornGroupClothing: '服装',
       wornGroupClassic: '经典服装',
+      wornGroupHair: '头发',
       wornGroupAccessory: '配饰',
       wornGroupMakeup: '妆容',
       wornGroupBody: '身体',
@@ -274,6 +343,14 @@
       batchDesc: 'Enter item IDs separated by semicolons, commas, spaces or new lines.',
       batchPlaceholder: 'e.g. 123456; 234567; 345678',
       batchWear: 'Wear these items',
+      bundleContentsCount: '{n} items — check the parts to wear',
+      bundleLoading: 'Loading bundle items…',
+      bundleLoadFailed: 'Failed to load bundle items. Please try again.',
+      bundleEmpty: 'This bundle has no wearable items',
+      bundleSelectAll: 'Select all',
+      bundleSelectNone: 'Clear all',
+      bundleApply: 'Apply',
+      bundleApplied: 'Bundle parts applied',
       cancel: 'Cancel',
       close: 'Close',
       resultSearch: 'Search “{q}”',
@@ -340,6 +417,7 @@
       wornEmptyBody: 'Click any item to wear it.',
       wornGroupClothing: 'Clothing',
       wornGroupClassic: 'Classic clothing',
+      wornGroupHair: 'Hair',
       wornGroupAccessory: 'Accessories',
       wornGroupMakeup: 'Makeup',
       wornGroupBody: 'Body',
@@ -882,6 +960,7 @@
     savedEmotes: []
   };
   let skinPart = 'all';
+  let pendingSkinColor = '';
   let animCategory = 'full';
   let emoteSlot = null;
 
@@ -934,6 +1013,11 @@
   let lastModelData = null;
 
   let modalOpen = false;
+  let bundleOpen = false;
+  let bundleModalItem = null;
+  let bundleModalAssets = [];
+  let bundleModalSelected = new Set();
+  let bundleModalLoading = false;
   let accountMenuOpen = false;
   let accountListLoading = false;
   let accountListLoaded = false;
@@ -1244,6 +1328,10 @@
   function isLayeredAsset(item) {
     if (!item) return false;
     return LAYERED_TYPES.has(item.type || '') || LAYERED_IDS.has(Number(item.typeId) || 0);
+  }
+
+  function isMakeupLayerAsset(item) {
+    return Boolean(item) && makeupKindOf(item.type, item.typeId) === 'other';
   }
 
   function isBundleCard(item) {
@@ -2025,6 +2113,10 @@
     if (errors.length) showToast('error', errors.join('；'));
   }
 
+  function isHairAsset(item) {
+    return Boolean(item) && (item.type === 'Hair' || item.type === 'HairAccessory' || Number(item.typeId) === 41);
+  }
+
   function computePools(list) {
     const source = Array.isArray(list) ? list : avatar.assets;
     let accessory = 0;
@@ -2032,8 +2124,7 @@
     for (const item of source) {
       if (!isAllowedAsset(item.type, item.typeId)) continue;
       if (makeupKindOf(item.type, item.typeId)) continue;
-      const isHair = item.type === 'Hair' || item.type === 'HairAccessory' || Number(item.typeId) === 41;
-      if (isHair) {
+      if (isHairAsset(item)) {
         accessory += 1;
         clothing += 1;
         continue;
@@ -2125,9 +2216,15 @@
     return view.source === 'catalog' && Boolean(item);
   }
 
+  function usesBundlePartsModal(item) {
+    if (!item || view.source === 'catalog' || !isBundleCard(item)) return false;
+    return bundleTypeId(item) === 1 || view.entryId === 'full-bodies';
+  }
+
   function isCardWorn(item) {
     if (!item) return false;
     if (isCatalogNonEquippable(item)) return false;
+    if (usesBundlePartsModal(item)) return false;
     if (item.kind === 'asset') {
       if (isEmoteAsset(item.assetType || item.type || '', item.assetTypeId != null ? item.assetTypeId : item.typeId)) {
         return avatar.emotes.some((entry) => Number(entry.assetId) === Number(item.id));
@@ -2180,10 +2277,19 @@
       .filter((item) => !isAllowedAsset(item.type, item.typeId))
       .map(assetCoreSignature)
       .sort();
-    const accessories = items
-      .filter((item) => isAllowedAsset(item.type, item.typeId) && !isLayeredAsset(item))
+    const allowedPlain = items.filter((item) => isAllowedAsset(item.type, item.typeId) && !isLayeredAsset(item));
+    const accessories = allowedPlain
+      .filter((item) => !isMakeupLayerAsset(item))
       .sort((a, b) => items.indexOf(b) - items.indexOf(a))
       .map(assetCoreSignature);
+    const makeup = allowedPlain
+      .filter(isMakeupLayerAsset)
+      .sort((a, b) => (layerOrderOf(b) - layerOrderOf(a)) || (items.indexOf(b) - items.indexOf(a)))
+      .map((item, index) => JSON.stringify({
+        id: Number(item.id),
+        rank: index,
+        meta: assetMetaForSignature(item)
+      }));
     const clothing = items
       .filter((item) => isAllowedAsset(item.type, item.typeId) && isLayeredAsset(item))
       .sort((a, b) => (layerOrderOf(b) - layerOrderOf(a)) || (items.indexOf(b) - items.indexOf(a)))
@@ -2192,7 +2298,7 @@
         rank: index,
         meta: assetMetaForSignature(item)
       }));
-    return JSON.stringify({ nonStack, accessories, clothing });
+    return JSON.stringify({ nonStack, accessories, makeup, clothing });
   }
 
   function normalizeAvatarType(raw) {
@@ -2324,6 +2430,7 @@
     const part = SKIN_PARTS.find((item) => item.id === skinPart) || SKIN_PARTS[0];
     if (part.key) next[part.key] = color;
     else for (const key of SKIN_COLOR_KEYS) next[key] = color;
+    pendingSkinColor = '';
     mutateDraft((list) => list, { bodyColors: next });
   }
 
@@ -2343,8 +2450,15 @@
     layeredTop.forEach((item, index) => {
       item.meta = Object.assign({}, item.meta || {}, { order: layerTotal - index });
     });
+    const makeupTop = top
+      .filter((item) => isMakeupLayerAsset(item))
+      .sort((a, b) => (layerOrderOf(b) - layerOrderOf(a)) || (assetIndex(b.id) - assetIndex(a.id)));
+    const makeupTotal = makeupTop.length;
+    makeupTop.forEach((item, index) => {
+      item.meta = Object.assign({}, item.meta || {}, { order: makeupTotal - index });
+    });
     for (const item of top) {
-      if (isLayeredAsset(item)) continue;
+      if (isLayeredAsset(item) || isMakeupLayerAsset(item)) continue;
       if (item.meta && Object.prototype.hasOwnProperty.call(item.meta, 'order')) {
         delete item.meta.order;
         if (!Object.keys(item.meta).length) item.meta = null;
@@ -2425,7 +2539,7 @@
   function applyImageState(img) {
     if (!img) return;
     img.classList.add('is-loaded');
-    const parent = img.closest('.acsh-thumb, .acsh-cart-thumb');
+    const parent = img.closest('.acsh-thumb, .acsh-cart-thumb, .acsh-bundle-thumb');
     if (parent) parent.classList.add('has-image');
   }
 
@@ -2613,6 +2727,23 @@
           </div>
         </div>
       </div>
+      <div class="acsh-modal acsh-bundle-modal" id="acsh-bundle-modal" hidden>
+        <div class="acsh-modal-card" role="dialog" aria-modal="true">
+          <div class="acsh-modal-head">
+            <h2 id="acsh-bundle-title"></h2>
+            <button class="acsh-icon-btn" id="acsh-bundle-close" type="button">${icon('x')}</button>
+          </div>
+          <p class="acsh-modal-desc" id="acsh-bundle-desc"></p>
+          <div class="acsh-bundle-tools">
+            <button class="acsh-btn acsh-btn-ghost" id="acsh-bundle-select-all" type="button"></button>
+          </div>
+          <div class="acsh-bundle-list" id="acsh-bundle-list"></div>
+          <div class="acsh-modal-actions">
+            <button class="acsh-btn acsh-btn-ghost" id="acsh-bundle-cancel" type="button"></button>
+            <button class="acsh-btn acsh-btn-primary" id="acsh-bundle-apply" type="button"></button>
+          </div>
+        </div>
+      </div>
       <div class="acsh-modal acsh-cart-modal" id="acsh-cart-modal" hidden>
         <div class="acsh-modal-card" role="dialog" aria-modal="true">
           <div class="acsh-modal-head">
@@ -2723,6 +2854,14 @@
       adjustReset: app.querySelector('#acsh-adjust-reset'),
       adjustCancel: app.querySelector('#acsh-adjust-cancel'),
       adjustApply: app.querySelector('#acsh-adjust-apply'),
+      bundleModal: app.querySelector('#acsh-bundle-modal'),
+      bundleTitle: app.querySelector('#acsh-bundle-title'),
+      bundleDesc: app.querySelector('#acsh-bundle-desc'),
+      bundleList: app.querySelector('#acsh-bundle-list'),
+      bundleClose: app.querySelector('#acsh-bundle-close'),
+      bundleCancel: app.querySelector('#acsh-bundle-cancel'),
+      bundleSelectAll: app.querySelector('#acsh-bundle-select-all'),
+      bundleApply: app.querySelector('#acsh-bundle-apply'),
       cartModal: app.querySelector('#acsh-cart-modal'),
       cartTitle: app.querySelector('#acsh-cart-title'),
       cartClose: app.querySelector('#acsh-cart-close'),
@@ -3208,9 +3347,10 @@
     check.className = 'acsh-card-check';
     check.innerHTML = icon('check');
 
+    const bundlePartsCard = usesBundlePartsModal(item);
     thumb.appendChild(fallback);
     thumb.appendChild(img);
-    thumb.appendChild(check);
+    if (!bundlePartsCard) thumb.appendChild(check);
 
     const name = document.createElement('div');
     name.className = 'acsh-card-name';
@@ -3261,7 +3401,7 @@
       actions.appendChild(cartBtn);
       card.appendChild(actions);
     }
-    if (isCardWorn(item)) card.classList.add('is-worn');
+    if (!usesBundlePartsModal(item) && isCardWorn(item)) card.classList.add('is-worn');
     return card;
   }
 
@@ -3361,7 +3501,8 @@
   function renderSkinPanel() {
     const colors = normalizeBodyColors(avatar.bodyColors);
     const part = SKIN_PARTS.find((item) => item.id === skinPart) || SKIN_PARTS[0];
-    const activeColor = part.key ? colors[part.key] : colors.headColor;
+    const actualColor = part.key ? colors[part.key] : colors.headColor;
+    const activeColor = pendingSkinColor || actualColor;
     const panel = document.createElement('div');
     panel.className = 'acsh-special-panel acsh-skin-panel';
     panel.dataset.panel = 'skin';
@@ -3389,6 +3530,7 @@
       btn.appendChild(label);
       btn.addEventListener('click', () => {
         skinPart = item.id;
+        pendingSkinColor = '';
         renderSpecialGrid('skin');
       });
       parts.appendChild(btn);
@@ -3406,7 +3548,10 @@
       btn.setAttribute('aria-label', hex);
       btn.setAttribute('aria-pressed', hex === activeColor ? 'true' : 'false');
       if (hex === activeColor) btn.innerHTML = icon('check');
-      btn.addEventListener('click', () => setDraftSkinColor(hex));
+      btn.addEventListener('click', () => {
+        pendingSkinColor = hex;
+        renderSpecialGrid('skin');
+      });
       swatches.appendChild(btn);
     }
     panel.appendChild(swatches);
@@ -3424,14 +3569,22 @@
     hexText.className = 'acsh-skin-hex';
     hexText.textContent = activeColor;
     picker.addEventListener('input', () => {
-      hexText.textContent = normalizeHexColor(picker.value, activeColor);
+      const nextColor = normalizeHexColor(picker.value, activeColor);
+      pendingSkinColor = nextColor;
+      hexText.textContent = nextColor;
+      for (const swatch of swatches.children) {
+        const selected = swatch.dataset.skinColor === nextColor;
+        swatch.classList.toggle('is-selected', selected);
+        swatch.setAttribute('aria-pressed', selected ? 'true' : 'false');
+        swatch.innerHTML = selected ? icon('check') : '';
+      }
     });
     const applyBtn = document.createElement('button');
     applyBtn.type = 'button';
     applyBtn.className = 'acsh-btn acsh-btn-primary acsh-skin-apply';
     applyBtn.id = 'acsh-skin-apply';
     applyBtn.textContent = t('skinToneApply');
-    applyBtn.addEventListener('click', () => setDraftSkinColor(picker.value));
+    applyBtn.addEventListener('click', () => setDraftSkinColor(picker.value || pendingSkinColor));
     custom.appendChild(customLabel);
     custom.appendChild(picker);
     custom.appendChild(hexText);
@@ -3727,11 +3880,17 @@
     const width = pop.offsetWidth || 220;
     const height = pop.offsetHeight || 88;
     const pad = 8;
+    const vv = window.visualViewport;
+    const viewLeft = vv ? vv.offsetLeft : 0;
+    const viewTop = vv ? vv.offsetTop : 0;
+    const viewWidth = vv ? vv.width : window.innerWidth;
+    const viewHeight = vv ? vv.height : window.innerHeight;
     let left = rect.left + (rect.width - width) / 2;
-    if (left + width > window.innerWidth - pad) left = window.innerWidth - width - pad;
-    if (left < pad) left = pad;
+    if (left + width > viewLeft + viewWidth - pad) left = viewLeft + viewWidth - width - pad;
+    if (left < viewLeft + pad) left = viewLeft + pad;
     let top = rect.top + rect.height * 0.58;
-    if (top + height > window.innerHeight - pad) top = Math.max(pad, window.innerHeight - height - pad);
+    if (top + height > viewTop + viewHeight - pad) top = Math.max(viewTop + pad, viewTop + viewHeight - height - pad);
+    if (top < viewTop + pad) top = viewTop + pad;
     pop.style.left = left + 'px';
     pop.style.top = top + 'px';
     pop.style.visibility = '';
@@ -3774,7 +3933,7 @@
     els.outfitPopForm.hidden = false;
     els.outfitPopInput.value = '';
     positionOutfitPopover();
-    setTimeout(() => els.outfitPopInput.focus(), 20);
+    setTimeout(() => els.outfitPopInput.focus({ preventScroll: true }), 20);
   }
 
   function enterOutfitPickMode() {
@@ -4096,7 +4255,7 @@
     return bounds;
   }
 
-  function createWornRow(asset, group, index, total) {
+  function createWornRow(asset, group, index, total, reorder) {
     const id = Number(asset.id);
     const row = document.createElement('div');
     row.className = 'acsh-worn-item';
@@ -4143,8 +4302,7 @@
     const actions = document.createElement('div');
     actions.className = 'acsh-worn-actions';
 
-    const reorderable = group === 'clothing' || group === 'accessory';
-    if (reorderable) {
+    if (reorder) {
       const moveWrap = document.createElement('div');
       moveWrap.className = 'acsh-worn-move';
       const upBtn = document.createElement('button');
@@ -4152,14 +4310,14 @@
       upBtn.dataset.moveId = String(id);
       upBtn.dataset.move = 'up';
       upBtn.setAttribute('aria-label', t('moveUp'));
-      upBtn.disabled = index <= 0;
+      upBtn.disabled = reorder.index <= 0;
       upBtn.innerHTML = icon('chevronUp');
       const downBtn = document.createElement('button');
       downBtn.type = 'button';
       downBtn.dataset.moveId = String(id);
       downBtn.dataset.move = 'down';
       downBtn.setAttribute('aria-label', t('moveDown'));
-      downBtn.disabled = index >= total - 1;
+      downBtn.disabled = reorder.index >= reorder.total - 1;
       downBtn.innerHTML = icon('chevronDown');
       moveWrap.appendChild(upBtn);
       moveWrap.appendChild(downBtn);
@@ -4194,13 +4352,18 @@
     if (!els.wornList) return;
     const clothing = clothingWorn();
     const allAccessories = accessoryWorn();
-    const makeup = allAccessories.filter((item) => makeupKindOf(item.type, item.typeId));
-    const accessories = allAccessories.filter((item) => !makeupKindOf(item.type, item.typeId));
+    const hair = allAccessories.filter((item) => isHairAsset(item));
+    const makeup = allAccessories.filter((item) => !isHairAsset(item) && makeupKindOf(item.type, item.typeId));
+    const makeupLayers = makeup
+      .filter(isMakeupLayerAsset)
+      .sort((a, b) => (layerOrderOf(b) - layerOrderOf(a)) || (assetIndex(b.id) - assetIndex(a.id)));
+    const makeupOrdered = [...makeupLayers, ...makeup.filter((item) => !isMakeupLayerAsset(item))];
+    const accessories = allAccessories.filter((item) => !isHairAsset(item) && !makeupKindOf(item.type, item.typeId));
     const classic = classicWorn();
     const body = bodyWorn();
     const backgrounds = backgroundWorn();
     const animations = animationWorn();
-    const totalCount = clothing.length + accessories.length + makeup.length + classic.length + body.length + backgrounds.length + animations.length;
+    const totalCount = clothing.length + hair.length + accessories.length + makeup.length + classic.length + body.length + backgrounds.length + animations.length;
     els.wornCount.textContent = String(totalCount);
     els.wornList.innerHTML = '';
     if (!totalCount) {
@@ -4230,8 +4393,15 @@
       head.appendChild(title);
       head.appendChild(count);
       group.appendChild(head);
+      const orderedMakeupLayers = groupKey === 'makeup' ? items.filter(isMakeupLayerAsset) : [];
       items.forEach((asset, index) => {
-        group.appendChild(createWornRow(asset, groupKey, index, items.length));
+        let reorder = null;
+        if (groupKey === 'clothing') reorder = { index, total: items.length };
+        else if (isMakeupLayerAsset(asset)) {
+          const layerIndex = orderedMakeupLayers.findIndex((item) => Number(item.id) === Number(asset.id));
+          if (layerIndex >= 0) reorder = { index: layerIndex, total: orderedMakeupLayers.length };
+        }
+        group.appendChild(createWornRow(asset, groupKey, index, items.length, reorder));
         thumbItems.push({ id: Number(asset.id), kind: 'asset' });
       });
       fragment.appendChild(group);
@@ -4239,8 +4409,9 @@
 
     appendGroup('clothing', 'wornGroupClothing', clothing);
     appendGroup('classic', 'wornGroupClassic', classic);
+    appendGroup('hair', 'wornGroupHair', hair);
     appendGroup('accessory', 'wornGroupAccessory', accessories);
-    appendGroup('makeup', 'wornGroupMakeup', makeup);
+    appendGroup('makeup', 'wornGroupMakeup', makeupOrdered);
     appendGroup('body', 'wornGroupBody', body);
     appendGroup('background', 'wornGroupBackground', backgrounds);
     appendGroup('animation', 'wornGroupAnimation', animations);
@@ -4811,62 +4982,6 @@
       return materials;
     };
 
-    const pixelCache = new Map();
-    const loadTexturePixels = (texInfo) => {
-      if (!texInfo || !texInfo.dataUrl) return Promise.resolve(null);
-      const cached = pixelCache.get(texInfo.dataUrl);
-      if (cached) return cached;
-      const promise = new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => {
-          try {
-            const size = 128;
-            const scratch = document.createElement('canvas');
-            scratch.width = size;
-            scratch.height = size;
-            const ctx = scratch.getContext('2d', { willReadFrequently: true });
-            ctx.drawImage(img, 0, 0, size, size);
-            resolve({ data: ctx.getImageData(0, 0, size, size).data, size });
-          } catch (e) {
-            resolve(null);
-          }
-        };
-        img.onerror = () => resolve(null);
-        img.src = texInfo.dataUrl;
-      });
-      pixelCache.set(texInfo.dataUrl, promise);
-      return promise;
-    };
-
-    const pickFlipY = async (bucket, texInfo) => {
-      if (!texInfo || !bucket.uv.length || !texInfo.dataUrl) return true;
-      const px = await loadTexturePixels(texInfo);
-      if (!px) return true;
-      const { data, size } = px;
-      const triCount = Math.floor(bucket.uv.length / 6);
-      const step = Math.max(1, Math.floor(triCount / 120));
-      let total = 0;
-      let badStandard = 0;
-      let badTop = 0;
-      for (let t = 0; t < triCount; t += step) {
-        const i = t * 6;
-        const u = (bucket.uv[i] + bucket.uv[i + 2] + bucket.uv[i + 4]) / 3;
-        const v = (bucket.uv[i + 1] + bucket.uv[i + 3] + bucket.uv[i + 5]) / 3;
-        const x = Math.max(0, Math.min(size - 1, Math.floor(u * size)));
-        const yStd = Math.max(0, Math.min(size - 1, Math.floor((1 - v) * size)));
-        const yTop = Math.max(0, Math.min(size - 1, Math.floor(v * size)));
-        const iStd = (yStd * size + x) * 4;
-        const iTop = (yTop * size + x) * 4;
-        const rs = data[iStd], gs = data[iStd + 1], bs = data[iStd + 2];
-        const rt = data[iTop], gt = data[iTop + 1], bt = data[iTop + 2];
-        if ((rs <= 4 && gs <= 4 && bs <= 4) || (rs >= 251 && gs >= 251 && bs >= 251)) badStandard += 1;
-        if ((rt <= 4 && gt <= 4 && bt <= 4) || (rt >= 251 && gt >= 251 && bt >= 251)) badTop += 1;
-        total += 1;
-      }
-      if (total && badStandard - badTop > total * 0.2 && badStandard > total * 0.3) return false;
-      return true;
-    };
-
     const findTexture = (textures, ref) => {
       const target = baseName(ref);
       if (!target) return null;
@@ -4982,15 +5097,7 @@
           if (buckets.size === textures.length) texInfo = textures[Math.min(meshIndex, textures.length - 1)];
           else if (textures.length === 1) texInfo = textures[0];
         }
-        const flipY = texInfo ? await pickFlipY(bucket, texInfo) : true;
-        if (!flipY && geometry.attributes.uv) {
-          const uv = geometry.attributes.uv;
-          for (let i = 0; i < uv.count; i += 1) {
-            const v = uv.getY(i);
-            if (v > 0.84) uv.setY(i, 1 - v);
-          }
-          uv.needsUpdate = true;
-        }
+        const flipY = true;
         const opacity = def && Number.isFinite(def.d) ? def.d : 1;
         const alphaMode = def ? def.alphaMode : '';
         const normalInfo = def && def.bumpMap ? findTexture(textures, def.bumpMap) : null;
@@ -5761,23 +5868,43 @@
     return ids.map((id) => byId.get(id)).filter(Boolean).filter((asset) => isSupportedAsset(asset.type, asset.typeId));
   }
 
+  async function lookupBundleAssets(id) {
+    const res = await send({ type: 'lookupItem', id: Number(id), kind: 'bundle' });
+    if (!res || !res.ok || !res.item) return [];
+    return cardAssetsOf(res.item).map(normalizeAssetEntry).filter((asset) => isSupportedAsset(asset.type, asset.typeId));
+  }
+
+  function needsBundleBodyRepair(assets) {
+    const slots = new Set();
+    for (const asset of assets || []) {
+      const slot = slotKeyFor(asset.type, asset.typeId);
+      if (['torso', 'leftArm', 'rightArm', 'leftLeg', 'rightLeg'].includes(slot)) slots.add(slot);
+    }
+    return slots.size >= 3 && slots.size < 5;
+  }
+
   async function resolveCardAssets(item) {
     const rawIds = Array.isArray(item && item.assetIds) ? item.assetIds : [];
     if (rawIds.length) {
       const assets = await resolveAssetEntriesByIds(rawIds);
       if (assets.length) {
-        bundleAssetCache.set(Number(item.id), assets);
-        return assets;
+        let result = assets;
+        if (isBundleCard(item) && bundleTypeId(item) === 1 && needsBundleBodyRepair(assets)) {
+          const full = await lookupBundleAssets(item.id);
+          if (full.length) {
+            const seen = new Set(assets.map((asset) => Number(asset.id)));
+            result = [...assets, ...full.filter((asset) => !seen.has(Number(asset.id)))];
+          }
+        }
+        bundleAssetCache.set(Number(item.id), result);
+        return result;
       }
     }
-    if (isBundleCard(item) && !cardAssetsOf(item).length && !rawIds.length) {
-      const res = await send({ type: 'lookupItem', id: Number(item.id), kind: 'bundle' });
-      if (res && res.ok && res.item) {
-        const assets = cardAssetsOf(res.item).map(normalizeAssetEntry).filter((asset) => isSupportedAsset(asset.type, asset.typeId));
-        if (assets.length) {
-          bundleAssetCache.set(Number(item.id), assets);
-          return assets;
-        }
+    if (isBundleCard(item) && !cardAssetsOf(item).length) {
+      const assets = await lookupBundleAssets(item.id);
+      if (assets.length) {
+        bundleAssetCache.set(Number(item.id), assets);
+        return assets;
       }
       return [];
     }
@@ -5850,6 +5977,170 @@
     }
     slots[free] = { assetId: id, assetName: item.name || '', position: free };
     mutateDraft((list) => list, { emotes: emotesFromSlots(slots) });
+  }
+
+  function updateBundleModalButtons() {
+    if (!els.bundleSelectAll || !els.bundleApply) return;
+    const allSelected = bundleModalAssets.length > 0
+      && bundleModalAssets.every((asset) => bundleModalSelected.has(Number(asset.id)));
+    els.bundleSelectAll.textContent = t(allSelected ? 'bundleSelectNone' : 'bundleSelectAll');
+    els.bundleSelectAll.disabled = bundleModalLoading || !bundleModalAssets.length;
+    els.bundleApply.disabled = bundleModalLoading || !bundleModalAssets.length;
+  }
+
+  function renderBundleModalList() {
+    els.bundleList.innerHTML = '';
+    if (!bundleModalAssets.length) {
+      const empty = document.createElement('div');
+      empty.className = 'acsh-bundle-empty';
+      empty.textContent = t('bundleEmpty');
+      els.bundleList.appendChild(empty);
+      return;
+    }
+    const fragment = document.createDocumentFragment();
+    for (const asset of bundleModalAssets) {
+      const id = Number(asset.id);
+      const row = document.createElement('label');
+      row.className = 'acsh-bundle-row' + (bundleModalSelected.has(id) ? ' is-selected' : '');
+      row.dataset.assetId = String(id);
+
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.className = 'acsh-bundle-check';
+      input.checked = bundleModalSelected.has(id);
+      input.addEventListener('change', () => {
+        if (input.checked) bundleModalSelected.add(id);
+        else bundleModalSelected.delete(id);
+        row.classList.toggle('is-selected', input.checked);
+        updateBundleModalButtons();
+      });
+
+      const thumb = document.createElement('div');
+      thumb.className = 'acsh-bundle-thumb';
+      const fallback = document.createElement('span');
+      fallback.className = 'acsh-bundle-thumb-fallback';
+      fallback.innerHTML = icon(cardTypeIcon({ assetType: asset.type || '', assetTypeId: Number(asset.typeId) || 0 }));
+      const img = document.createElement('img');
+      img.alt = '';
+      img.draggable = false;
+      img.setAttribute('data-acsh-thumb', 'a' + id);
+      if (thumbCache.has('a' + id)) img.src = thumbCache.get('a' + id);
+      img.addEventListener('load', () => applyImageState(img));
+      img.addEventListener('error', () => img.classList.add('is-failed'));
+      thumb.appendChild(fallback);
+      thumb.appendChild(img);
+
+      const info = document.createElement('div');
+      info.className = 'acsh-bundle-info';
+      const type = typeLabel(asset.type || '', asset.typeId);
+      const name = document.createElement('div');
+      name.className = 'acsh-bundle-name';
+      name.textContent = asset.name || type || ('#' + id);
+      const meta = document.createElement('div');
+      meta.className = 'acsh-bundle-meta';
+      meta.textContent = type;
+      meta.hidden = !type;
+      info.appendChild(name);
+      info.appendChild(meta);
+
+      row.appendChild(input);
+      row.appendChild(thumb);
+      row.appendChild(info);
+      fragment.appendChild(row);
+    }
+    els.bundleList.appendChild(fragment);
+  }
+
+  function closeBundleModal() {
+    if (!bundleOpen) return;
+    bundleOpen = false;
+    bundleModalItem = null;
+    bundleModalAssets = [];
+    bundleModalSelected = new Set();
+    bundleModalLoading = false;
+    if (els.bundleModal) els.bundleModal.hidden = true;
+    if (app && !modalOpen && !adjustOpen) app.classList.remove('has-modal');
+  }
+
+  async function openBundleModal(item) {
+    if (!item) return;
+    if (busy) {
+      showToast('info', t('statusProcessing'));
+      return;
+    }
+    const id = Number(item.id);
+    if (!id) return;
+    bundleModalItem = item;
+    bundleModalAssets = [];
+    bundleModalSelected = new Set();
+    bundleModalLoading = true;
+    bundleOpen = true;
+    els.bundleTitle.textContent = item.name || ('#' + id);
+    els.bundleDesc.textContent = t('bundleLoading');
+    els.bundleCancel.textContent = t('cancel');
+    els.bundleSelectAll.textContent = t('bundleSelectAll');
+    els.bundleSelectAll.disabled = true;
+    els.bundleApply.disabled = true;
+    els.bundleApply.textContent = t('bundleApply');
+    els.bundleList.innerHTML = `<div class="acsh-bundle-empty"><span class="acsh-spinner"></span><span>${t('bundleLoading')}</span></div>`;
+    els.bundleModal.hidden = false;
+    app.classList.add('has-modal');
+
+    const res = await send({
+      type: 'bundleParts',
+      id,
+      assetIds: Array.isArray(item.assetIds) ? item.assetIds : []
+    });
+    if (!bundleOpen || !bundleModalItem || Number(bundleModalItem.id) !== id) return;
+    bundleModalLoading = false;
+    const loaded = Boolean(res && res.ok && res.item);
+    let sourceAssets = loaded ? cardAssetsOf(res.item) : [];
+    if (!sourceAssets.length) sourceAssets = cardAssetsOf(item);
+    const resolved = sourceAssets.map(normalizeAssetEntry).filter((asset) => isSupportedAsset(asset.type, asset.typeId));
+    const seen = new Set();
+    const assets = [];
+    for (const asset of resolved) {
+      const assetId = Number(asset && asset.id);
+      if (!assetId || seen.has(assetId)) continue;
+      seen.add(assetId);
+      assets.push(asset);
+    }
+    bundleModalAssets = assets;
+    const worn = new Set(avatar.assets.map((entry) => Number(entry.id)));
+    bundleModalSelected = new Set(assets.filter((asset) => worn.has(Number(asset.id))).map((asset) => Number(asset.id)));
+    els.bundleDesc.textContent = assets.length
+      ? t('bundleContentsCount', { n: assets.length })
+      : ((loaded || sourceAssets.length) ? t('bundleEmpty') : t('bundleLoadFailed'));
+    renderBundleModalList();
+    updateBundleModalButtons();
+    if (assets.length) {
+      ensureThumbs(assets.map((asset) => ({ kind: 'asset', id: Number(asset.id), assetType: asset.type || '', assetTypeId: Number(asset.typeId) || 0 })));
+    }
+  }
+
+  function applyBundleModal() {
+    if (!bundleOpen || bundleModalLoading || !bundleModalItem) return;
+    if (busy) {
+      showToast('info', t('statusProcessing'));
+      return;
+    }
+    const assets = bundleModalAssets.slice();
+    const ids = new Set(assets.map((asset) => Number(asset.id)));
+    const selected = assets.filter((asset) => bundleModalSelected.has(Number(asset.id)));
+    let outcome = { errorKey: '' };
+    const changed = mutateDraft((current) => {
+      const base = current.filter((asset) => !ids.has(Number(asset.id)));
+      if (!selected.length) return base;
+      outcome = applyAssetsToDraft(base, selected);
+      if (outcome.errorKey) return null;
+      return outcome.list;
+    });
+    if (outcome && outcome.errorKey) {
+      showToast('warn', t(outcome.errorKey));
+      return;
+    }
+    closeBundleModal();
+    if (changed) showToast('success', t('bundleApplied'));
   }
 
   async function handleToggle(item) {
@@ -6038,37 +6329,23 @@
       return;
     }
     const target = avatar.assets.find((item) => Number(item.id) === Number(id));
-    if (!target) return;
+    if (!target || (!isLayeredAsset(target) && !isMakeupLayerAsset(target))) return;
+    const matcher = isMakeupLayerAsset(target) ? isMakeupLayerAsset : isLayeredAsset;
     const changed = mutateDraft((list) => {
-      if (isLayeredAsset(target)) {
-        const entries = list
-          .map((item, index) => ({ item, index }))
-          .filter((entry) => isLayeredAsset(entry.item))
-          .sort((a, b) => (layerOrderOf(b.item) - layerOrderOf(a.item)) || (b.index - a.index));
-        const pos = entries.findIndex((entry) => Number(entry.item.id) === Number(id));
-        const swap = dir === 'up' ? pos - 1 : pos + 1;
-        if (pos < 0 || swap < 0 || swap >= entries.length) return null;
-        const temp = entries[pos];
-        entries[pos] = entries[swap];
-        entries[swap] = temp;
-        const total = entries.length;
-        entries.forEach((entry, index) => {
-          entry.item.meta = Object.assign({}, entry.item.meta || {}, { order: total - index });
-        });
-        return list;
-      }
       const entries = list
         .map((item, index) => ({ item, index }))
-        .filter((entry) => isAllowedAsset(entry.item.type, entry.item.typeId) && !isLayeredAsset(entry.item))
-        .sort((a, b) => b.index - a.index);
+        .filter((entry) => matcher(entry.item))
+        .sort((a, b) => (layerOrderOf(b.item) - layerOrderOf(a.item)) || (b.index - a.index));
       const pos = entries.findIndex((entry) => Number(entry.item.id) === Number(id));
       const swap = dir === 'up' ? pos - 1 : pos + 1;
       if (pos < 0 || swap < 0 || swap >= entries.length) return null;
-      const idxA = entries[pos].index;
-      const idxB = entries[swap].index;
-      const temp = list[idxA];
-      list[idxA] = list[idxB];
-      list[idxB] = temp;
+      const temp = entries[pos];
+      entries[pos] = entries[swap];
+      entries[swap] = temp;
+      const total = entries.length;
+      entries.forEach((entry, index) => {
+        entry.item.meta = Object.assign({}, entry.item.meta || {}, { order: total - index });
+      });
       return list;
     });
     if (changed) showToast('info', t('statusOrderSaved'));
@@ -6254,7 +6531,7 @@
     adjustBounds = null;
     adjustOriginalMeta = null;
     if (els.adjustModal) els.adjustModal.hidden = true;
-    if (app && !modalOpen) app.classList.remove('has-modal');
+    if (app && !modalOpen && !bundleOpen) app.classList.remove('has-modal');
   }
 
   async function applyAdjustModal() {
@@ -6290,7 +6567,7 @@
     if (!modalOpen) return;
     modalOpen = false;
     els.modal.hidden = true;
-    if (app && !adjustOpen) app.classList.remove('has-modal');
+    if (app && !adjustOpen && !bundleOpen) app.classList.remove('has-modal');
   }
 
   function bindEvents() {
@@ -6389,7 +6666,9 @@
       const card = event.target.closest('.acsh-card');
       if (!card) return;
       const item = gridState.items[Number(card.dataset.index)];
-      if (item) handleToggle(item);
+      if (!item) return;
+      if (usesBundlePartsModal(item)) openBundleModal(item);
+      else handleToggle(item);
     });
 
     els.grid.addEventListener('keydown', (event) => {
@@ -6400,7 +6679,9 @@
       if (!card) return;
       event.preventDefault();
       const item = gridState.items[Number(card.dataset.index)];
-      if (item) handleToggle(item);
+      if (!item) return;
+      if (usesBundlePartsModal(item)) openBundleModal(item);
+      else handleToggle(item);
     });
 
     els.gridScroll.addEventListener('scroll', () => {
@@ -6450,6 +6731,27 @@
     els.modalCancel.addEventListener('click', closeModal);
     els.modal.addEventListener('click', (event) => {
       if (event.target === els.modal) closeModal();
+    });
+    if (els.bundleClose) els.bundleClose.addEventListener('click', closeBundleModal);
+    if (els.bundleCancel) els.bundleCancel.addEventListener('click', closeBundleModal);
+    if (els.bundleModal) {
+      els.bundleModal.addEventListener('click', (event) => {
+        if (event.target === els.bundleModal) closeBundleModal();
+      });
+    }
+    if (els.bundleSelectAll) {
+      els.bundleSelectAll.addEventListener('click', () => {
+        if (bundleModalLoading || !bundleModalAssets.length) return;
+        const allSelected = bundleModalAssets.every((asset) => bundleModalSelected.has(Number(asset.id)));
+        if (allSelected) bundleModalSelected.clear();
+        else for (const asset of bundleModalAssets) bundleModalSelected.add(Number(asset.id));
+        renderBundleModalList();
+        updateBundleModalButtons();
+      });
+    }
+    if (els.bundleApply) els.bundleApply.addEventListener('click', applyBundleModal);
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && bundleOpen) closeBundleModal();
     });
     if (els.cartClose) els.cartClose.addEventListener('click', closeCartModal);
     if (els.cartModal) {
@@ -6503,7 +6805,6 @@
         if (event.target.closest('#acsh-outfit-pop') || event.target.closest('.acsh-outfit-add-card')) return;
         closeOutfitPopover();
       });
-      window.addEventListener('resize', closeOutfitPopover);
     }
   }
 
@@ -6649,6 +6950,7 @@
     avatar.emotes = [];
     avatar.savedEmotes = [];
     skinPart = 'all';
+    pendingSkinColor = '';
     animCategory = 'full';
     emoteSlot = null;
     avatarRules = null;
@@ -6682,6 +6984,14 @@
     else if (outfitPickMode) exitOutfitPickMode();
   });
 
+  const repositionOutfitPopover = () => {
+    if (mounted && outfitPopOpen) positionOutfitPopover();
+  };
+  window.addEventListener('resize', repositionOutfitPopover);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', repositionOutfitPopover);
+    window.visualViewport.addEventListener('scroll', repositionOutfitPopover);
+  }
   window.addEventListener('storage', (event) => {
     if (!mounted || !user) return;
     if (event.key === officialCartStorageKey(user.id)) syncCartFromOfficial();

@@ -2254,6 +2254,133 @@ html.acsh-page-active body {
   margin-top: 14px;
 }
 
+#acsh-app .acsh-bundle-modal .acsh-modal-card {
+  width: min(560px, 100%);
+}
+
+#acsh-app .acsh-bundle-tools {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+}
+
+#acsh-app .acsh-bundle-tools .acsh-btn {
+  min-height: 28px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+#acsh-app .acsh-bundle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 90px;
+  max-height: min(52vh, 420px);
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+#acsh-app .acsh-bundle-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 100px;
+  color: var(--acsh-muted);
+  font-size: 12px;
+}
+
+#acsh-app .acsh-bundle-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 9px;
+  border: 1px solid var(--acsh-border);
+  border-radius: 8px;
+  background: #15161a;
+  cursor: pointer;
+}
+
+#acsh-app .acsh-bundle-row.is-selected {
+  border-color: #3f6b8f;
+  background: #1a232c;
+}
+
+#acsh-app .acsh-bundle-check {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex: 0 0 auto;
+  accent-color: var(--acsh-success);
+  cursor: pointer;
+}
+
+#acsh-app .acsh-bundle-thumb {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 6px;
+  color: var(--acsh-muted);
+  background: #202126;
+}
+
+#acsh-app .acsh-bundle-thumb-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#acsh-app .acsh-bundle-thumb.has-image .acsh-bundle-thumb-fallback {
+  display: none;
+}
+
+#acsh-app .acsh-bundle-thumb svg {
+  width: 18px;
+  height: 18px;
+}
+
+#acsh-app .acsh-bundle-thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+}
+
+#acsh-app .acsh-bundle-thumb img.is-loaded {
+  opacity: 1;
+}
+
+#acsh-app .acsh-bundle-thumb img.is-failed {
+  opacity: 0;
+}
+
+#acsh-app .acsh-bundle-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#acsh-app .acsh-bundle-name {
+  color: var(--acsh-text);
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#acsh-app .acsh-bundle-meta {
+  color: var(--acsh-muted);
+  font-size: 11px;
+}
+
 #acsh-app .acsh-cart-modal .acsh-modal-card {
   width: min(540px, 100%);
 }
@@ -3066,4 +3193,8 @@ html.acsh-page-active body {
   #acsh-app .acsh-top-btn span {
     display: none;
   }
+}
+
+html.acsh-mobile #acsh-app .acsh-outfit-pop-form input {
+  font-size: 16px;
 }
